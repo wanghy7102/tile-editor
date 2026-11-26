@@ -1,0 +1,447 @@
+import { useEffect, useRef, useState } from 'react'
+import { sceneCellAt } from './canvas/drawing'
+import { findTileset, sceneHasTiles } from './model/grid'
+import type { SelectedTile, TilePos } from './model/types'
+import { EditorProvider, useEditor } from './state/editor'
+import { loadTilesetFile } from './state/tilesetLoader'
+import { TopBar } from './components/TopBar'
+import { LayersPane } from './components/LayersPane'
+import { TilesetPane } from './components/TilesetPane'
+import { ContextMenu, type ContextMenuItem } from './components/ContextMenu'
+import { DragGhost } from './components/DragGhost'
+import { AddTilesetDialog } from './components/dialogs/AddTilesetDialog'
+import { PropertiesDialog } from './components/dialogs/PropertiesDialog'
+import {
+  HelpDialog,
+  LayerHelpBody,
+  TilesetHelpBody,
+} from './components/dialogs/HelpDialog'
+import { ConfirmDialog } from './components/dialogs/ConfirmDialog'
+import { ExportDialog } from './components/dialogs/ExportDialog'
+
+type DialogState =
+  | { kind: 'addTileset' }
+  | { kind: 'properties'; cell: TilePos | null }
+  | { kind: 'layerHelp' }
+  | { kind: 'tilesetHelp' }
+  | { kind: 'removeLayer'; layerId: number }
+  | { kind: 'removeTileset'; tilesetId: number }
+  | { kind: 'export' }
+  | null
+
+type ContextMenuState =
+  | { kind: 'scene'; x: number; y: number; cell: TilePos | null }
+  | { kind: 'layer'; x: number; y: number; layerId: number }
+  | { kind: 'tileset'; x: number; y: number; tilesetId: number }
+  | null
+
+function focusById(id: string): void {
+  document.getElementById(id)?.focus()
+}
+
+function Editor() {
+  const { state, dispatch } = useEditor()
+  const [appMenuOpen, setAppMenuOpen] = useState(false)
+  const [dialog, setDialog] = useState<DialogState>(null)
+  const [contextMenu, setContextMenu] = useState<ContextMenuState>(null)
+  const [editingLayerId, setEditingLayerId] = useState<number | null>(null)
+  const [formTileW, setFormTileW] = useState(32)
+  const [formTileH, setFormTileH] = useState(32)
+  const [dragTile, setDragTile] = useState<SelectedTile | null>(null)
+  const [ghostPos, setGhostPos] = useState<{ x: number; y: number } | null>(
+    null,
+  )
+  const [hoverScene, setHoverScene] = useState<TilePos | null>(null)
+  const sceneCanvasRef = useRef<HTMLCanvasElement | null>(null)
+
+  function hideMenus(): void {
+    setContextMenu(null)
+  }
+
+  /** Close the open dialog, returning focus where the original put it. */
+  function closeDialog(): void {
+    if (dialog?.kind === 'properties' || dialog?.kind === 'removeLayer') {
+      setDialog(null)
+      focusById('sceneCanvas')
+    } else if (dialog?.kind === 'layerHelp') {
+      setDialog(null)
+      focusById('layerHelpBtn')
+    } else if (dialog?.kind === 'tilesetHelp') {
+      setDialog(null)
+      focusById('tilesetHelpBtn')
+    } else if (dialog?.kind === 'removeTileset') {
+      setDialog(null)
+      focusById('addTilesetBtn')
+    } else if (dialog?.kind === 'export') {
+      setDialog(null)
+      focusById('menuBtn')
+    } else if (dialog?.kind === 'addTileset') {
+      setDialog(null)
+      focusById('addTilesetBtn')
+    } else {
+      setDialog(null)
+    }
+  }
+
+  function openExport(): void {
+    setAppMenuOpen(false)
+    setDialog({ kind: 'export' })
+  }
+
+  function beginRenameLayer(id: number): void {
+    if (state.activeLayerId !== id) {
+      dispatch({ type: 'SET_ACTIVE_LAYER', id })
+    }
+    setEditingLayerId(id)
+  }
+
+  function endDrag(): void {
+    setDragTile(null)
+    setGhostPos(null)
+    setHoverScene(null)
+  }
+
+  /* Drag a tileset cell to the scene: the ghost follows the pointer,
+   *  the scene cell under it highlights, and releasing drops the tile. */
+  useEffect(() => {
+    if (!dragTile) return
+    const onMove = (e: PointerEvent) => {
+      setGhostPos({ x: e.clientX, y: e.clientY })
+      const canvas = sceneCanvasRef.current
+      setHoverScene(
+        canvas
+          ? sceneCellAt(canvas, e, state.sceneTileW, state.sceneTileH)
+          : null,
+      )
+    }
+    const onUp = (e: PointerEvent) => {
+      const canvas = sceneCanvasRef.current
+      const cell = canvas
+        ? sceneCellAt(canvas, e, state.sceneTileW, state.sceneTileH)
+        : null
+      const tile = dragTile
+      endDrag()
+      if (cell) {
+        dispatch({
+          type: 'PLACE_TILE',
+          col: cell.col,
+          row: cell.row,
+          tile,
+        })
+      }
+    }
+    document.addEventListener('pointermove', onMove)
+    document.addEventListener('pointerup', onUp)
+    return () => {
+      document.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerup', onUp)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragTile, state.sceneTileW, state.sceneTileH])
+
+  /* Clicking outside a menu closes it (except a click on the scene canvas
+   *  while the scene menu is open — the canvas hides it itself). */
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement
+      if (contextMenu) {
+        const isSceneMenu = contextMenu.kind === 'scene'
+        if (
+          !target.closest('.context-menu') &&
+          !(isSceneMenu && target.id === 'sceneCanvas')
+        ) {
+          setContextMenu(null)
+        }
+      }
+      if (appMenuOpen) {
+        if (!target.closest('.app-menu') && !target.closest('#menuBtn')) {
+          setAppMenuOpen(false)
+        }
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [contextMenu, appMenuOpen])
+
+  /* Escape closes dialogs and menus; Ctrl+E opens Export. */
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (dialog) closeDialog()
+        setContextMenu(null)
+        setAppMenuOpen(false)
+        return
+      }
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.key === 'e' || e.key === 'E') &&
+        editingLayerId == null
+      ) {
+        if (dialog == null) {
+          e.preventDefault()
+          openExport()
+        }
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dialog, editingLayerId])
+
+  /* Menus hide when the window moves under them. */
+  useEffect(() => {
+    const hide = () => {
+      setContextMenu(null)
+      setAppMenuOpen(false)
+    }
+    window.addEventListener('resize', hide)
+    window.addEventListener('scroll', hide, true)
+    return () => {
+      window.removeEventListener('resize', hide)
+      window.removeEventListener('scroll', hide, true)
+    }
+  }, [])
+
+  function handleAddTileset(file: File, tileW: number, tileH: number): void {
+    loadTilesetFile({
+      file,
+      tileW,
+      tileH,
+      lastTileW: state.lastTileW,
+      lastTileH: state.lastTileH,
+      nextId: state.nextTilesetId,
+      dispatch,
+    })
+  }
+
+  function handleTilesetCellPointerDown(
+    tile: SelectedTile,
+    e: React.PointerEvent,
+  ): void {
+    dispatch({ type: 'SELECT_TILE', tile })
+    setDragTile(tile)
+    setGhostPos({ x: e.clientX, y: e.clientY })
+  }
+
+  function confirmRemoveTileset(id: number): void {
+    const ts = findTileset(state.tilesets, id)
+    if (ts?.url) URL.revokeObjectURL(ts.url)
+    if (dragTile && dragTile.tilesetId === id) endDrag()
+    dispatch({ type: 'REMOVE_TILESET', id })
+    closeDialog()
+  }
+
+  /* Context menu items for whichever menu is open. */
+  let menuId = ''
+  let menuItems: ContextMenuItem[] = []
+  let menuLabel = ''
+  if (contextMenu?.kind === 'scene') {
+    menuId = 'sceneContextMenu'
+    menuLabel = 'Scene options'
+    const cell = contextMenu.cell
+    menuItems = [
+      {
+        label: 'Clear',
+        danger: true,
+        disabled: !sceneHasTiles(state.layers),
+        onClick: () => {
+          dispatch({ type: 'CLEAR_SCENE' })
+          setContextMenu(null)
+          focusById('sceneCanvas')
+        },
+      },
+      {
+        label: 'Properties',
+        onClick: () => {
+          setContextMenu(null)
+          setDialog({ kind: 'properties', cell })
+        },
+      },
+    ]
+  } else if (contextMenu?.kind === 'layer') {
+    menuId = 'layerContextMenu'
+    menuLabel = 'Layer options'
+    const layerId = contextMenu.layerId
+    menuItems = [
+      {
+        label: 'Rename',
+        onClick: () => {
+          setContextMenu(null)
+          beginRenameLayer(layerId)
+        },
+      },
+      {
+        label: 'Remove',
+        danger: true,
+        disabled: state.layers.length <= 1,
+        onClick: () => {
+          setContextMenu(null)
+          setDialog({ kind: 'removeLayer', layerId })
+        },
+      },
+    ]
+  } else if (contextMenu?.kind === 'tileset') {
+    menuId = 'tilesetContextMenu'
+    menuLabel = 'Tileset options'
+    const tilesetId = contextMenu.tilesetId
+    menuItems = [
+      {
+        label: 'Remove',
+        danger: true,
+        onClick: () => {
+          setContextMenu(null)
+          setDialog({ kind: 'removeTileset', tilesetId })
+        },
+      },
+    ]
+  }
+
+  const removeLayer =
+    dialog?.kind === 'removeLayer'
+      ? state.layers.find((layer) => layer.id === dialog.layerId)
+      : undefined
+  const removeTileset =
+    dialog?.kind === 'removeTileset'
+      ? findTileset(state.tilesets, dialog.tilesetId)
+      : undefined
+
+  return (
+    <div className="wrap">
+      <TopBar
+        menuOpen={appMenuOpen}
+        onToggleMenu={() => setAppMenuOpen((open) => !open)}
+        onExportClick={openExport}
+      />
+      <main className="workspace">
+        <section className="scene-panel" aria-label="Scene">
+          <LayersPane
+            editingLayerId={editingLayerId}
+            onEditingLayerChange={setEditingLayerId}
+            onRenameStart={beginRenameLayer}
+            hoverCell={hoverScene}
+            sceneCanvasRef={sceneCanvasRef}
+            onHideMenus={hideMenus}
+            onSceneContextMenu={(x, y, cell) =>
+              setContextMenu({ kind: 'scene', x, y, cell })
+            }
+            onLayerContextMenu={(x, y, layerId) =>
+              setContextMenu({ kind: 'layer', x, y, layerId })
+            }
+            onLayerHelpClick={() => setDialog({ kind: 'layerHelp' })}
+          />
+        </section>
+
+        <aside className="side-panel" aria-label="Tilesets">
+          <TilesetPane
+            formTileW={formTileW}
+            formTileH={formTileH}
+            onAddTilesetClick={() => setDialog({ kind: 'addTileset' })}
+            onTilesetHelpClick={() => setDialog({ kind: 'tilesetHelp' })}
+            onTilesetContextMenu={(x, y, tilesetId) =>
+              setContextMenu({ kind: 'tileset', x, y, tilesetId })
+            }
+            onCellPointerDown={handleTilesetCellPointerDown}
+          />
+        </aside>
+      </main>
+
+      {dragTile && ghostPos && (
+        <DragGhost tile={dragTile} x={ghostPos.x} y={ghostPos.y} />
+      )}
+
+      {contextMenu && (
+        <ContextMenu
+          id={menuId}
+          x={contextMenu.x}
+          y={contextMenu.y}
+          label={menuLabel}
+          items={menuItems}
+        />
+      )}
+
+      {dialog?.kind === 'addTileset' && (
+        <AddTilesetDialog
+          tileW={formTileW}
+          tileH={formTileH}
+          onTileSizeChange={(w, h) => {
+            setFormTileW(w)
+            setFormTileH(h)
+          }}
+          onAdd={handleAddTileset}
+          onClose={closeDialog}
+        />
+      )}
+
+      {dialog?.kind === 'properties' && (
+        <PropertiesDialog cell={dialog.cell} onClose={closeDialog} />
+      )}
+
+      {dialog?.kind === 'layerHelp' && (
+        <HelpDialog
+          overlayId="layerHelpOverlay"
+          titleId="layerHelpTitle"
+          title="Layer help"
+          onClose={closeDialog}
+        >
+          <LayerHelpBody />
+        </HelpDialog>
+      )}
+
+      {dialog?.kind === 'tilesetHelp' && (
+        <HelpDialog
+          overlayId="tilesetHelpOverlay"
+          titleId="tilesetHelpTitle"
+          title="Tileset help"
+          onClose={closeDialog}
+        >
+          <TilesetHelpBody />
+        </HelpDialog>
+      )}
+
+      {dialog?.kind === 'removeLayer' && removeLayer && (
+        <ConfirmDialog
+          overlayId="removeLayerOverlay"
+          titleId="removeLayerTitle"
+          descId="removeLayerDesc"
+          title="Remove layer?"
+          description={`Remove \u201C${removeLayer.name}\u201D? This will delete the layer and all tiles placed on it. This cannot be undone.`}
+          confirmLabel="Remove"
+          cancelBtnId="removeLayerCancelBtn"
+          confirmBtnId="removeLayerConfirmBtn"
+          onConfirm={() => {
+            dispatch({ type: 'REMOVE_LAYER', id: removeLayer.id })
+            closeDialog()
+          }}
+          onCancel={closeDialog}
+        />
+      )}
+
+      {dialog?.kind === 'removeTileset' && removeTileset && (
+        <ConfirmDialog
+          overlayId="removeTilesetOverlay"
+          titleId="removeTilesetTitle"
+          descId="removeTilesetDesc"
+          title="Remove tileset?"
+          description={`Remove \u201C${removeTileset.name}\u201D? Tiles placed from it will be cleared from the scene, on every layer. This cannot be undone.`}
+          confirmLabel="Remove"
+          cancelBtnId="removeTilesetCancelBtn"
+          confirmBtnId="removeTilesetConfirmBtn"
+          onConfirm={() => confirmRemoveTileset(removeTileset.id)}
+          onCancel={closeDialog}
+        />
+      )}
+
+      {dialog?.kind === 'export' && <ExportDialog onClose={closeDialog} />}
+    </div>
+  )
+}
+
+/** Composition only: the editor state lives in EditorProvider, and all
+ *  interaction state lives in Editor. */
+export default function App() {
+  return (
+    <EditorProvider>
+      <Editor />
+    </EditorProvider>
+  )
+}
