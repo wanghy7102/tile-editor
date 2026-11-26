@@ -1,0 +1,1271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<title>Tile Editor</title>
+<style>
+  :root{
+    --bg:#f3f1ec;
+    --panel:#ffffff;
+    --ink:#1f1e1a;
+    --ink-soft:#6b675e;
+    --line:#ddd8cc;
+    --line-strong:#c9c2b2;
+    --accent:#b06f10;
+    --accent-hover:#9a5f0c;
+    --stage:#e9e6df;
+    --checker-a:#ffffff;
+    --checker-b:#ece9e1;
+    --danger:#b3261e;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#17181a;
+      --panel:#222327;
+      --ink:#ece9e1;
+      --ink-soft:#a09c90;
+      --line:#35373d;
+      --line-strong:#4a4d55;
+      --accent:#e0a458;
+      --accent-hover:#eab676;
+      --stage:#101114;
+      --checker-a:#2b2d32;
+      --checker-b:#222428;
+      --danger:#f2b8b5;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  .wrap{min-height:100dvh;display:flex;flex-direction:column}
+  /* Slim top bar — home for global actions. Just the hamburger button on
+     the left; its menu is where Export (and future global functions) live,
+     so the scene keeps the rest of the screen. */
+  .topbar{position:relative;z-index:40;display:flex;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line-strong);flex-shrink:0}
+  .menu-btn{appearance:none;width:40px;height:40px;border-radius:8px;border:1px solid var(--line-strong);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+  .menu-btn:hover{background:var(--stage)}
+  .menu-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .menu-btn svg{display:block}
+  .app-menu{position:absolute;top:calc(100% + 6px);left:12px;z-index:85;min-width:220px;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:6px;display:flex;flex-direction:column;gap:2px}
+  .app-menu[hidden]{display:none}
+  .app-menu-item{appearance:none;font:inherit;font-size:14px;text-align:left;line-height:1.3;padding:9px 10px;border:0;border-radius:7px;background:transparent;color:var(--ink);cursor:pointer;width:100%;display:flex;align-items:baseline;gap:10px}
+  .app-menu-item:hover:not(:disabled),.app-menu-item:focus-visible{background:var(--stage);outline:none}
+  .app-menu-item:disabled{opacity:.45;cursor:not-allowed}
+  .app-menu-item .menu-shortcut{margin-left:auto;font-size:12px;color:var(--ink-soft)}
+  .upload-input{font:inherit;font-size:14px;color:var(--ink);max-width:100%}
+  .upload-input::file-selector-button{appearance:none;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-size:14px;font-weight:600;line-height:1;padding:10px 16px;border-radius:8px;cursor:pointer;min-height:40px;margin-right:10px}
+  @media (prefers-color-scheme: dark){.upload-input::file-selector-button{color:#1c1508}}
+  .upload-input::file-selector-button:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+  .btn{appearance:none;font:inherit;font-size:14px;font-weight:600;line-height:1;padding:10px 16px;border-radius:8px;cursor:pointer;min-height:40px;border:1px solid var(--accent);background:var(--accent);color:#fff}
+  @media (prefers-color-scheme: dark){.btn{color:#1c1508}}
+  .btn:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+  .btn-secondary{background:transparent;color:var(--ink);border-color:var(--line-strong)}
+  .btn-secondary:hover{background:var(--stage);border-color:var(--line-strong)}
+  .btn-danger{background:var(--danger);border-color:var(--danger);color:#fff}
+  @media (prefers-color-scheme: dark){.btn-danger{color:#1c0a09}}
+  .btn-danger:hover{background:var(--danger);border-color:var(--danger);opacity:.88}
+  .btn-small{padding:8px 12px;min-height:36px;font-size:13px;border-radius:7px}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .btn[disabled]:hover{background:var(--accent);border-color:var(--accent)}
+  .btn-secondary[disabled]:hover{background:transparent;border-color:var(--line-strong)}
+  .modal-overlay{position:fixed;inset:0;background:rgba(20,18,14,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal-overlay[hidden]{display:none}
+  .modal{background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 18px 48px rgba(0,0,0,.25);width:100%;max-width:420px;padding:22px 22px 18px}
+  .modal h2{margin:0 0 4px;font-size:18px;line-height:1.3}
+  .modal .modal-sub{margin:0 0 16px;font-size:13px;color:var(--ink-soft)}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+  .field-row{display:flex;gap:12px}
+  .field-row .field{flex:1;margin-bottom:14px}
+  .field input[type="number"]{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line-strong);border-radius:8px;padding:9px 10px;width:100%;min-height:40px}
+  .field input[type="number"]:focus,.field input[type="file"]:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .field .unit{font-size:12px;color:var(--ink-soft);margin-top:4px}
+  .form-error{font-size:13px;color:#b3261e;min-height:1.2em;margin:0 0 10px}
+  @media (prefers-color-scheme: dark){.form-error{color:#f2b8b5}}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+  .context-menu{position:fixed;z-index:80;min-width:180px;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:6px;display:flex;flex-direction:column;gap:2px}
+  .context-menu[hidden]{display:none}
+  .context-menu-item{appearance:none;font:inherit;font-size:14px;text-align:left;line-height:1.3;padding:9px 10px;border:0;border-radius:7px;background:transparent;color:var(--ink);cursor:pointer;width:100%}
+  .context-menu-item:hover:not(:disabled),.context-menu-item:focus-visible{background:var(--stage);outline:none}
+  .context-menu-item:disabled{opacity:.45;cursor:not-allowed}
+  .context-menu-item.danger:hover:not(:disabled){color:var(--danger)}
+  .context-menu-sep{height:1px;background:var(--line);margin:4px 2px}
+  .props-list{margin:0 0 18px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .props-row{display:flex;align-items:baseline;gap:16px;padding:10px 14px;background:var(--panel)}
+  .props-row + .props-row{border-top:1px solid var(--line)}
+  .props-row dt{flex:0 0 128px;font-size:13px;font-weight:600;color:var(--ink-soft);margin:0}
+  .props-row dd{flex:1;min-width:0;margin:0;font-size:14px;font-weight:600;text-align:right;word-break:break-word}
+  .props-row dd .props-sub{font-weight:400;color:var(--ink-soft);font-size:12.5px}
+
+  .workspace{flex:1;background:var(--stage);padding:20px 18px 28px;display:flex;gap:18px;align-items:flex-start;overflow:auto}
+  .scene-panel{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center}
+  .side-panel{flex:0 0 384px;max-width:100%;width:384px;display:flex;flex-direction:column}
+  @media (max-width:900px){
+    .workspace{flex-direction:column}
+    .side-panel{flex:0 0 auto;width:100%}
+    .scene-panel{width:100%}
+  }
+  .panel-head{width:100%;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+  .panel-head h2{margin:0;font-size:15px;font-weight:700;letter-spacing:.01em}
+  .panel-head .panel-meta{font-size:12.5px;color:var(--ink-soft)}
+
+  /* Layer(s) tabbed pane — one unified pane holding the layers and the
+     scene, styled like the Tileset(s) pane on the right: a single bordered
+     card, the layer tab strip on top, and the active tab merging into the
+     scene area directly below it (no separate floating boxes or gap). */
+  .layers-pane{width:fit-content;max-width:100%;background:var(--panel);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);overflow:hidden;display:flex;flex-direction:column}
+  .layer-tab-list{display:flex;gap:4px;align-items:flex-end;flex-wrap:wrap;padding:8px 10px 0;background:var(--stage);border-bottom:1px solid var(--line)}
+  .scene-pane-body{padding:12px;background:var(--panel);display:flex;justify-content:center}
+  .scene-pane-body .canvas-shell{background:transparent;border:none;border-radius:0;box-shadow:none;padding:0;width:auto}
+  .layer-tab{appearance:none;font:inherit;font-size:13.5px;font-weight:700;line-height:1;padding:10px 14px;border:1px solid var(--line);border-bottom:none;border-radius:9px 9px 0 0;background:transparent;color:var(--ink-soft);cursor:pointer;display:inline-flex;align-items:center;gap:7px;max-width:200px}
+  .layer-tab .layer-tab-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .layer-tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .layer-tab.layer-hidden{color:var(--ink-soft)}
+  .layer-tab.layer-hidden .layer-tab-name{opacity:.55}
+  .layer-eye-btn{appearance:none;width:26px;height:26px;padding:0;margin:-3px -6px -3px 0;border:0;border-radius:6px;background:transparent;color:var(--ink-soft);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+  .layer-eye-btn:hover{background:var(--stage);color:var(--ink)}
+  .layer-eye-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .layer-eye-btn svg{display:block}
+  .layer-tab.layer-hidden .layer-eye-btn{color:var(--ink-soft);opacity:.75}
+  .layer-tab[aria-selected="true"]{background:var(--panel);color:var(--ink);border-color:var(--line-strong);box-shadow:0 1px 0 var(--panel);margin-bottom:-1px;padding-bottom:11px}
+  .layer-tab.editing{cursor:text;background:var(--panel);color:var(--ink);border-color:var(--line-strong);box-shadow:0 1px 0 var(--panel);margin-bottom:-1px;padding:5px 8px 6px}
+  .layer-rename-input{font:inherit;font-size:13.5px;font-weight:700;line-height:1.2;color:var(--ink);background:var(--panel);border:1px solid var(--accent);border-radius:5px;padding:3px 6px;width:140px;max-width:42vw;min-height:26px}
+  .layer-rename-input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .layer-add{appearance:none;font:inherit;font-size:18px;font-weight:700;line-height:1;width:34px;height:34px;margin-bottom:5px;border-radius:8px;border:1px dashed var(--line-strong);background:transparent;color:var(--accent);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+  .layer-add:hover{border-color:var(--accent);background:var(--panel)}
+  .layer-help-btn{appearance:none;font:inherit;font-size:14px;font-weight:700;line-height:1;width:30px;height:30px;margin-left:auto;margin-bottom:5px;border-radius:50%;border:1px solid var(--line-strong);background:var(--panel);color:var(--ink-soft);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;align-self:center}
+  .layer-help-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .help-body{font-size:14px;line-height:1.6;color:var(--ink-soft);margin:0 0 18px}
+  .help-body strong{color:var(--ink)}
+  .help-body p{margin:0}
+  .help-body p + p{margin-top:8px}
+  .canvas-shell{background:var(--checker-a);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.08);padding:12px;max-width:100%;width:fit-content}
+  .canvas-shell.dragging{outline:2px dashed var(--accent);outline-offset:4px}
+  .canvas-shell.drop-target{outline:2px solid var(--accent);outline-offset:4px}
+  canvas{display:block;max-width:100%;height:auto;background:conic-gradient(var(--checker-b) 25%, var(--checker-a) 0 50%, var(--checker-b) 0 75%, var(--checker-a) 0);background-size:20px 20px;border:1px solid var(--line);border-radius:4px;image-rendering:pixelated}
+  #sceneCanvas{touch-action:none}
+  .tileset-canvas{touch-action:none;cursor:grab}
+  .tileset-canvas:active{cursor:grabbing}
+  .drag-ghost{position:fixed;z-index:60;pointer-events:none;border:2px solid var(--accent);border-radius:3px;box-shadow:0 6px 18px rgba(0,0,0,.3);image-rendering:pixelated;opacity:.92}
+  .empty-note{margin:14px 2px 2px;font-size:13px;color:var(--ink-soft);text-align:center;max-width:520px}
+  .empty-note strong{color:var(--ink)}
+
+  /* Tabbed pane */
+  .tabbed-pane{background:var(--panel);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);display:flex;flex-direction:column;overflow:hidden;width:100%;max-height:calc(100dvh - 105px)}
+  @media (max-width:900px){.tabbed-pane{max-height:none}}
+  /* Tileset pane — works like the Layer(s) pane: the tab strip at the top
+     holds one tab per tileset (named after its file), reusing the layer
+     tab styles so both panes look and behave the same. */
+  .tab-panel{display:flex;flex-direction:column;min-height:0;flex:1}
+  .tileset-scroll{overflow-y:auto;overflow-x:hidden;flex:1;min-height:120px;max-height:calc(100dvh - 265px);padding:12px;display:flex;flex-direction:column;gap:14px;scrollbar-gutter:stable;overscroll-behavior:contain}
+  @media (max-width:900px){.tileset-scroll{max-height:62vh}}
+  .tileset-scroll::-webkit-scrollbar{width:10px}
+  .tileset-scroll::-webkit-scrollbar-track{background:var(--stage);border-radius:6px}
+  .tileset-scroll::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:6px;border:2px solid var(--stage)}
+  .tileset-scroll.dragging{outline:2px dashed var(--accent);outline-offset:-4px}
+  .tileset-view{display:flex;flex-direction:column;gap:8px}
+  .tileset-view .canvas-shell{padding:8px;width:100%;box-shadow:none;border-radius:8px}
+  .tileset-view canvas{width:100%}
+  .tileset-empty{border:1px dashed var(--line-strong);border-radius:10px;padding:18px 14px;text-align:center;font-size:13px;color:var(--ink-soft);flex-shrink:0}
+  .tileset-empty strong{color:var(--ink);display:block;margin-bottom:4px;font-size:14px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <button id="menuBtn" class="menu-btn" type="button" aria-label="Open menu" title="Menu" aria-haspopup="menu" aria-expanded="false" aria-controls="appMenu">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <nav id="appMenu" class="app-menu" hidden role="menu" aria-label="Global actions">
+      <button id="menuExport" class="app-menu-item" type="button" role="menuitem">Export<span class="menu-shortcut">Ctrl+E</span></button>
+    </nav>
+  </header>
+  <main class="workspace">
+    <section class="scene-panel" aria-label="Scene">
+      <div class="layers-pane">
+        <div id="layerTabList" class="layer-tab-list" role="tablist" aria-label="Scene layers">
+          <button id="addLayerBtn" class="layer-add" type="button" aria-label="Add layer" title="Add layer">+</button>
+          <button id="layerHelpBtn" class="layer-help-btn" type="button" aria-label="Show layer help" title="Help" aria-haspopup="dialog" aria-controls="layerHelpOverlay">?</button>
+        </div>
+        <div class="scene-pane-body">
+          <div id="sceneShell" class="canvas-shell">
+            <canvas id="sceneCanvas" width="640" height="480" tabindex="0" aria-label="Scene canvas — drop tiles here to build your scene on the active layer. Right-click for clear and properties options."></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side-panel" aria-label="Tilesets">
+      <div class="tabbed-pane">
+        <div id="tilesetTabList" class="layer-tab-list" role="tablist" aria-label="Tilesets">
+          <button id="addTilesetBtn" class="layer-add" type="button" aria-label="Add tileset" title="Add tileset">+</button>
+          <button id="tilesetHelpBtn" class="layer-help-btn" type="button" aria-label="Show tileset help" title="Help" aria-haspopup="dialog" aria-controls="tilesetHelpOverlay">?</button>
+        </div>
+        <div class="tab-panel" role="tabpanel" aria-label="Active tileset">
+          <div id="tilesetScroll" class="tileset-scroll" tabindex="0" aria-label="Active tileset — scroll to see all of it">
+            <div id="tilesetBody"></div>
+            <div id="tilesetEmpty" class="tileset-empty">
+              <strong>No tilesets yet</strong>
+              Click + above and choose an image. The tileset appears here, under a tab named after its file.
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div id="layerHelpOverlay" class="modal-overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="layerHelpTitle">
+    <h2 id="layerHelpTitle">Layer help</h2>
+    <div class="help-body">
+      <p><strong>This is your scene.</strong> Drop tiles here to place them on the active layer. Once a tile is selected you can also click or drag on the scene to paint more. Right-click the scene for Clear or Properties.</p>
+      <p>Click a layer tab to make it active, click <strong>+</strong> to add a layer, double-click a tab to rename it, or right-click a tab to rename or remove it.</p>
+      <p>Click the <strong>eye icon</strong> on a layer tab to hide or show that layer. Hidden layers stay in the scene and in exports — they just aren't drawn on the canvas.</p>
+    </div>
+    <div class="modal-actions">
+      <button id="layerHelpCloseBtn" class="btn" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="layerContextMenu" class="context-menu" hidden role="menu" aria-label="Layer options">
+  <button id="ctxRenameLayer" class="context-menu-item" type="button" role="menuitem">Rename</button>
+  <button id="ctxRemoveLayer" class="context-menu-item danger" type="button" role="menuitem">Remove</button>
+</div>
+
+<div id="removeLayerOverlay" class="modal-overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="removeLayerTitle" aria-describedby="removeLayerDesc">
+    <h2 id="removeLayerTitle">Remove layer?</h2>
+    <p id="removeLayerDesc" class="modal-sub">This will delete the layer and all tiles placed on it. This cannot be undone.</p>
+    <div class="modal-actions">
+      <button id="removeLayerCancelBtn" class="btn btn-secondary" type="button">Cancel</button>
+      <button id="removeLayerConfirmBtn" class="btn btn-danger" type="button">Remove</button>
+    </div>
+  </div>
+</div>
+
+<div id="tilesetHelpOverlay" class="modal-overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tilesetHelpTitle">
+    <h2 id="tilesetHelpTitle">Tileset help</h2>
+    <div class="help-body">
+      <p><strong>These are your tilesets.</strong> Click <strong>+</strong> to add one: choose an image file and set the width and height of each tile in it. Each tileset gets its own tab, named after the file you uploaded.</p>
+      <p>Click a tileset tab to make it active and see its tiles. Drag any cell from the active tileset onto the scene, or click a cell to select it and then click the scene to paint.</p>
+      <p>Right-click a tileset tab and choose <strong>Remove</strong> to delete that tileset. Tiles already placed from it are cleared from the scene, on every layer.</p>
+    </div>
+    <div class="modal-actions">
+      <button id="tilesetHelpCloseBtn" class="btn" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="tilesetContextMenu" class="context-menu" hidden role="menu" aria-label="Tileset options">
+  <button id="ctxRemoveTileset" class="context-menu-item danger" type="button" role="menuitem">Remove</button>
+</div>
+
+<div id="removeTilesetOverlay" class="modal-overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="removeTilesetTitle" aria-describedby="removeTilesetDesc">
+    <h2 id="removeTilesetTitle">Remove tileset?</h2>
+    <p id="removeTilesetDesc" class="modal-sub">This will delete the tileset. This cannot be undone.</p>
+    <div class="modal-actions">
+      <button id="removeTilesetCancelBtn" class="btn btn-secondary" type="button">Cancel</button>
+      <button id="removeTilesetConfirmBtn" class="btn btn-danger" type="button">Remove</button>
+    </div>
+  </div>
+</div>
+
+<div id="sceneContextMenu" class="context-menu" hidden role="menu" aria-label="Scene options">
+  <button id="ctxClearScene" class="context-menu-item danger" type="button" role="menuitem">Clear</button>
+  <button id="ctxProperties" class="context-menu-item" type="button" role="menuitem">Properties</button>
+</div>
+
+<div id="propsOverlay" class="modal-overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="propsTitle">
+    <h2 id="propsTitle">Scene properties</h2>
+    <p class="modal-sub">Dimensions and tile size for this scene.</p>
+    <dl class="props-list">
+      <div class="props-row"><dt>Grid dimensions</dt><dd id="propGrid">—</dd></div>
+      <div class="props-row"><dt>Total cells</dt><dd id="propTotal">—</dd></div>
+      <div class="props-row"><dt>Tile size</dt><dd id="propTileSize">—</dd></div>
+      <div class="props-row"><dt>Scene size</dt><dd id="propSceneSize">—</dd></div>
+      <div class="props-row"><dt>Tiles placed</dt><dd id="propPlaced">—</dd></div>
+      <div class="props-row"><dt>Layers</dt><dd id="propLayers">—</dd></div>
+      <div class="props-row"><dt>Tilesets loaded</dt><dd id="propTilesets">—</dd></div>
+      <div class="props-row" id="propCellRow" hidden><dt>Right-clicked cell</dt><dd id="propCell">—</dd></div>
+    </dl>
+    <div class="modal-actions">
+      <button id="propsCloseBtn" class="btn" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="exportOverlay" class="modal-overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle" aria-describedby="exportDesc">
+    <h2 id="exportTitle">Export scene</h2>
+    <p id="exportDesc" class="modal-sub">Download the scene you have built as a single ZIP file, with all layers stacked in tab order.</p>
+    <dl class="props-list">
+      <div class="props-row"><dt>Scene</dt><dd id="exportSceneSize">—</dd></div>
+      <div class="props-row"><dt>Layers</dt><dd id="exportLayers">—</dd></div>
+      <div class="props-row"><dt>Tiles placed</dt><dd id="exportPlaced">—</dd></div>
+    </dl>
+    <div class="field">
+      <label>Inside the ZIP</label>
+      <p class="help-body" style="margin:0"><strong>scene.json</strong> — the map data: grid size, tilesets, and every layer's tiles, ready to load in a game.<br /><strong>tilesets/</strong> — the tileset image files used by the scene, under their original file names.</p>
+    </div>
+    <p id="exportError" class="form-error" role="alert"></p>
+    <div class="modal-actions">
+      <button id="exportCancelBtn" class="btn btn-secondary" type="button">Cancel</button>
+      <button id="exportZipBtn" class="btn" type="button">Export ZIP</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalOverlay" class="modal-overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle">Add tileset</h2>
+    <p class="modal-sub">Choose a tileset image and set the size of each tile in it. It gets its own tab, named after the file, alongside any tilesets already loaded.</p>
+    <form id="tilesetForm" novalidate>
+      <div class="field">
+        <label for="tilesetInput">Tileset image</label>
+        <input id="tilesetInput" class="upload-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp" />
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="tileWidth">Tile width</label>
+          <input id="tileWidth" type="number" min="1" max="4096" step="1" value="32" inputmode="numeric" />
+          <div class="unit">pixels per tile</div>
+        </div>
+        <div class="field">
+          <label for="tileHeight">Tile height</label>
+          <input id="tileHeight" type="number" min="1" max="4096" step="1" value="32" inputmode="numeric" />
+          <div class="unit">pixels per tile</div>
+        </div>
+      </div>
+      <p id="formError" class="form-error" role="alert"></p>
+      <div class="modal-actions">
+        <button id="cancelBtn" class="btn btn-secondary" type="button">Cancel</button>
+        <button class="btn" type="submit">Add tileset</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function(){
+  var addBtn = document.getElementById('addTilesetBtn');
+  var overlay = document.getElementById('modalOverlay');
+  var contextMenu = document.getElementById('sceneContextMenu');
+  var ctxClearSceneBtn = document.getElementById('ctxClearScene');
+  var ctxPropertiesBtn = document.getElementById('ctxProperties');
+  var propsOverlay = document.getElementById('propsOverlay');
+  var propsCloseBtn = document.getElementById('propsCloseBtn');
+  var propGrid = document.getElementById('propGrid');
+  var propTotal = document.getElementById('propTotal');
+  var propTileSize = document.getElementById('propTileSize');
+  var propSceneSize = document.getElementById('propSceneSize');
+  var propPlaced = document.getElementById('propPlaced');
+  var propLayers = document.getElementById('propLayers');
+  var propTilesets = document.getElementById('propTilesets');
+  var layerTabList = document.getElementById('layerTabList');
+  var addLayerBtn = document.getElementById('addLayerBtn');
+  var layerHelpBtn = document.getElementById('layerHelpBtn');
+  var layerHelpOverlay = document.getElementById('layerHelpOverlay');
+  var layerHelpCloseBtn = document.getElementById('layerHelpCloseBtn');
+  var layerContextMenu = document.getElementById('layerContextMenu');
+  var ctxRenameLayerBtn = document.getElementById('ctxRenameLayer');
+  var ctxRemoveLayerBtn = document.getElementById('ctxRemoveLayer');
+  var removeLayerOverlay = document.getElementById('removeLayerOverlay');
+  var removeLayerDesc = document.getElementById('removeLayerDesc');
+  var removeLayerCancelBtn = document.getElementById('removeLayerCancelBtn');
+  var removeLayerConfirmBtn = document.getElementById('removeLayerConfirmBtn');
+  var propCellRow = document.getElementById('propCellRow');
+  var propCell = document.getElementById('propCell');
+  var form = document.getElementById('tilesetForm');
+  var input = document.getElementById('tilesetInput');
+  var tileWidthInput = document.getElementById('tileWidth');
+  var tileHeightInput = document.getElementById('tileHeight');
+  var formError = document.getElementById('formError');
+  var cancelBtn = document.getElementById('cancelBtn');
+  var sceneShell = document.getElementById('sceneShell');
+  var tilesetScroll = document.getElementById('tilesetScroll');
+  var tilesetBody = document.getElementById('tilesetBody');
+  var tilesetEmpty = document.getElementById('tilesetEmpty');
+  var tilesetTabList = document.getElementById('tilesetTabList');
+  var tilesetHelpBtn = document.getElementById('tilesetHelpBtn');
+  var tilesetHelpOverlay = document.getElementById('tilesetHelpOverlay');
+  var tilesetHelpCloseBtn = document.getElementById('tilesetHelpCloseBtn');
+  var tilesetContextMenu = document.getElementById('tilesetContextMenu');
+  var ctxRemoveTilesetBtn = document.getElementById('ctxRemoveTileset');
+  var removeTilesetOverlay = document.getElementById('removeTilesetOverlay');
+  var removeTilesetDesc = document.getElementById('removeTilesetDesc');
+  var removeTilesetCancelBtn = document.getElementById('removeTilesetCancelBtn');
+  var removeTilesetConfirmBtn = document.getElementById('removeTilesetConfirmBtn');
+  var menuBtn = document.getElementById('menuBtn');
+  var appMenu = document.getElementById('appMenu');
+  var menuExportBtn = document.getElementById('menuExport');
+  var exportOverlay = document.getElementById('exportOverlay');
+  var exportSceneSize = document.getElementById('exportSceneSize');
+  var exportLayersEl = document.getElementById('exportLayers');
+  var exportPlaced = document.getElementById('exportPlaced');
+  var exportCancelBtn = document.getElementById('exportCancelBtn');
+  var exportZipBtn = document.getElementById('exportZipBtn');
+  var exportError = document.getElementById('exportError');
+
+  var sceneCanvas = document.getElementById('sceneCanvas');
+  var sctx = sceneCanvas.getContext('2d');
+
+  var SCENE_COLS = 20;
+  var SCENE_ROWS = 15;
+
+  var tilesets = []; // {id,name,img,url,tileW,tileH,cols,rows,size,canvas,ctx}
+  var activeTilesetId = null;
+  var nextId = 1;
+  var sceneTileW = 32;
+  var sceneTileH = 32;
+  var lastTileW = 32;
+  var lastTileH = 32;
+  var selected = null; // {tilesetId,col,row}
+  var hoverScene = null;
+
+  /* Layers: each layer owns its own grid. `scene` always references the
+     active layer's grid, so painting / drag-drop code targets the active
+     layer while rendering stacks every layer in tab order. */
+  var layers = []; // {id,name,grid}
+  var nextLayerId = 1;
+  var nextLayerNum = 1;
+  var activeLayerId = null;
+  var scene = [];
+
+  function makeEmptyGrid(){
+    var grid = [];
+    for(var r=0;r<SCENE_ROWS;r++){ var row=[]; for(var c=0;c<SCENE_COLS;c++) row.push(null); grid.push(row); }
+    return grid;
+  }
+  function findLayer(id){ for(var i=0;i<layers.length;i++) if(layers[i].id===id) return layers[i]; return null; }
+  function activeLayer(){ return findLayer(activeLayerId); }
+  function syncScene(){ var l = activeLayer(); scene = l ? l.grid : makeEmptyGrid(); }
+  function createLayer(name){
+    var layer = { id: nextLayerId++, name: name || ('Layer ' + nextLayerNum), grid: makeEmptyGrid(), visible: true };
+    nextLayerNum++;
+    layers.push(layer);
+    return layer;
+  }
+  function resetScene(){
+    layers.forEach(function(l){ l.grid = makeEmptyGrid(); });
+    syncScene();
+  }
+  createLayer();
+  activeLayerId = layers[0].id;
+  syncScene();
+
+  function accentColor(){ return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#b06f10'; }
+  function findTileset(id){ for(var i=0;i<tilesets.length;i++) if(tilesets[i].id===id) return tilesets[i]; return null; }
+
+  function drawGridLines(ctx,w,h,stepX,stepY){
+    if(stepX<1||stepY<1) return;
+    ctx.save(); ctx.strokeStyle='rgba(128,128,128,0.5)'; ctx.lineWidth=1; ctx.beginPath();
+    for(var x=stepX;x<w;x+=stepX){ ctx.moveTo(x+0.5,0); ctx.lineTo(x+0.5,h); }
+    for(var y=stepY;y<h;y+=stepY){ ctx.moveTo(0,y+0.5); ctx.lineTo(w,y+0.5); }
+    ctx.stroke(); ctx.restore();
+  }
+
+  function drawTileset(ts){
+    if(!ts||!ts.canvas) return;
+    var ctx=ts.ctx;
+    ctx.clearRect(0,0,ts.canvas.width,ts.canvas.height);
+    ctx.drawImage(ts.img,0,0);
+    drawGridLines(ctx,ts.canvas.width,ts.canvas.height,ts.tileW,ts.tileH);
+    if(selected && selected.tilesetId===ts.id){
+      ctx.save(); ctx.strokeStyle=accentColor(); ctx.lineWidth=2;
+      ctx.strokeRect(selected.col*ts.tileW+1, selected.row*ts.tileH+1, ts.tileW-2, ts.tileH-2);
+      ctx.restore();
+    }
+  }
+  function drawAllTilesets(){ tilesets.forEach(drawTileset); }
+
+  function drawScene(){
+    sctx.clearRect(0,0,sceneCanvas.width,sceneCanvas.height);
+    // Stack layers in tab order: the first tab is drawn at the bottom.
+    // Hidden layers (eye toggled off) are skipped entirely.
+    layers.forEach(function(layer){
+      if(layer.visible===false) return;
+      for(var r=0;r<SCENE_ROWS;r++){
+        for(var c=0;c<SCENE_COLS;c++){
+          var cell=layer.grid[r][c];
+          if(cell){
+            var ts=findTileset(cell.tilesetId);
+            if(ts) sctx.drawImage(ts.img, cell.col*ts.tileW, cell.row*ts.tileH, ts.tileW, ts.tileH, c*sceneTileW, r*sceneTileH, sceneTileW, sceneTileH);
+          }
+        }
+      }
+    });
+    drawGridLines(sctx,sceneCanvas.width,sceneCanvas.height,sceneTileW,sceneTileH);
+    if(hoverScene){
+      sctx.save(); sctx.strokeStyle=accentColor(); sctx.lineWidth=2;
+      sctx.strokeRect(hoverScene.col*sceneTileW+1, hoverScene.row*sceneTileH+1, sceneTileW-2, sceneTileH-2);
+      sctx.restore();
+    }
+  }
+  function layoutScene(){
+    sceneCanvas.width=SCENE_COLS*sceneTileW;
+    sceneCanvas.height=SCENE_ROWS*sceneTileH;
+    drawScene();
+  }
+  function gridHasTiles(grid){ for(var r=0;r<SCENE_ROWS;r++) for(var c=0;c<SCENE_COLS;c++) if(grid[r][c]) return true; return false; }
+  function sceneHasTiles(){ for(var i=0;i<layers.length;i++) if(gridHasTiles(layers[i].grid)) return true; return false; }
+  function anyLayerCellAt(col,row){ for(var i=0;i<layers.length;i++) if(layers[i].grid[row] && layers[i].grid[row][col]) return true; return false; }
+  var contextCell = null;
+  function refreshClearBtn(){
+    var has = sceneHasTiles();
+    if(ctxClearSceneBtn) ctxClearSceneBtn.disabled = !has;
+  }
+  function hideContextMenu(){ if(contextMenu) contextMenu.hidden = true; contextCell = null; }
+  function showContextMenu(x, y, cell){
+    if(!contextMenu) return;
+    contextCell = cell;
+    refreshClearBtn();
+    contextMenu.hidden = false;
+    // Keep the menu inside the viewport.
+    var w = contextMenu.offsetWidth || 180;
+    var h = contextMenu.offsetHeight || 88;
+    var left = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+    var top = Math.max(8, Math.min(y, window.innerHeight - h - 8));
+    contextMenu.style.left = left + 'px';
+    contextMenu.style.top = top + 'px';
+    var firstEnabled = (ctxClearSceneBtn && !ctxClearSceneBtn.disabled) ? ctxClearSceneBtn : ctxPropertiesBtn;
+    if(firstEnabled) firstEnabled.focus();
+  }
+  function countPlacedTiles(){
+    var n=0;
+    layers.forEach(function(layer){ for(var r=0;r<SCENE_ROWS;r++) for(var c=0;c<SCENE_COLS;c++) if(layer.grid[r][c]) n++; });
+    return n;
+  }
+  function openProperties(cell){
+    var total = SCENE_COLS * SCENE_ROWS;
+    var placed = countPlacedTiles();
+    if(propGrid) propGrid.textContent = SCENE_COLS + ' columns × ' + SCENE_ROWS + ' rows';
+    if(propTotal) propTotal.textContent = String(total) + ' cells';
+    if(propTileSize) propTileSize.textContent = sceneTileW + ' × ' + sceneTileH + ' px';
+    if(propSceneSize) propSceneSize.textContent = (SCENE_COLS * sceneTileW) + ' × ' + (SCENE_ROWS * sceneTileH) + ' px';
+    if(propPlaced){
+      propPlaced.textContent = placed + ' of ' + total;
+      var sub = document.createElement('span');
+      sub.className = 'props-sub';
+      sub.textContent = ' · ' + (total - placed) + ' empty';
+      propPlaced.appendChild(sub);
+    }
+    if(propLayers){
+      var al = activeLayer();
+      propLayers.textContent = String(layers.length);
+      var lsub = document.createElement('span');
+      lsub.className = 'props-sub';
+      lsub.textContent = ' · active: ' + (al ? al.name : '—');
+      propLayers.appendChild(lsub);
+    }
+    if(propTilesets) propTilesets.textContent = String(tilesets.length);
+    if(propCellRow && propCell){
+      if(cell && cell.col >= 0 && cell.row >= 0 && cell.col < SCENE_COLS && cell.row < SCENE_ROWS){
+        var filled = anyLayerCellAt(cell.col, cell.row);
+        propCell.textContent = 'Column ' + (cell.col + 1) + ', row ' + (cell.row + 1) + (filled ? ' · has a tile' : ' · empty');
+        propCellRow.hidden = false;
+      } else {
+        propCellRow.hidden = true;
+      }
+    }
+    hideContextMenu();
+    if(propsOverlay) propsOverlay.hidden = false;
+    if(propsCloseBtn) propsCloseBtn.focus();
+  }
+  function closeProperties(){
+    if(propsOverlay) propsOverlay.hidden = true;
+    sceneCanvas.focus();
+  }
+
+  function updateSelectedMeta(){
+    // Selection is shown by the highlight on the tileset canvas only;
+    // there is no text readout for it in the Tileset(s) pane.
+  }
+  function updateMeta(){
+    tilesetEmpty.style.display = tilesets.length ? 'none' : '';
+  }
+
+  /* Layer tabs */
+  var layerContextId = null;
+  var editingLayerId = null;
+  function renderLayerTabs(){
+    if(!layerTabList) return;
+    if(editingLayerId!=null) return; // don't rebuild tabs mid-rename
+    // Remove existing tabs; the + button stays as the last element.
+    var old = layerTabList.querySelectorAll('.layer-tab');
+    for(var i=0;i<old.length;i++) old[i].remove();
+    layers.forEach(function(layer){
+      var isVisible = layer.visible!==false;
+      // The tab is a <div role="tab">, not a <button>, so the eye toggle
+      // can be a real <button> inside it without nesting buttons.
+      var tab=document.createElement('div');
+      tab.className='layer-tab' + (isVisible ? '' : ' layer-hidden'); tab.setAttribute('role','tab');
+      tab.tabIndex=0;
+      tab.dataset.layerId = String(layer.id);
+      tab.setAttribute('aria-selected', layer.id===activeLayerId ? 'true' : 'false');
+      tab.setAttribute('aria-label', layer.name + (layer.id===activeLayerId ? ' (active layer)' : '') + (isVisible ? '' : ' (hidden)') + ' — double-click to rename, right-click for options');
+      tab.title='Double-click to rename · Right-click for options';
+      var name=document.createElement('span'); name.className='layer-tab-name'; name.textContent=layer.name;
+      tab.appendChild(name);
+      var eye=document.createElement('button');
+      eye.type='button'; eye.className='layer-eye-btn';
+      eye.setAttribute('aria-label', (isVisible ? 'Hide layer ' : 'Show layer ') + layer.name);
+      eye.setAttribute('aria-pressed', isVisible ? 'true' : 'false');
+      eye.title = isVisible ? 'Hide layer' : 'Show layer';
+      eye.innerHTML = isVisible
+        ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M2.5 12S5.5 5.5 12 5.5 21.5 12 21.5 12 18.5 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/></svg>'
+        : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9.9 6.2A9.4 9.4 0 0 1 12 6c6.5 0 9.5 6 9.5 6a17.6 17.6 0 0 1-2.7 3.4M6.1 8A16.9 16.9 0 0 0 2.5 12S5.5 18 12 18c1.2 0 2.3-.2 3.3-.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+      eye.addEventListener('click', function(e){ e.stopPropagation(); toggleLayerVisibility(layer.id); });
+      eye.addEventListener('dblclick', function(e){ e.stopPropagation(); e.preventDefault(); });
+      eye.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+      eye.addEventListener('contextmenu', function(e){ e.stopPropagation(); e.preventDefault(); showLayerContextMenu(e.clientX, e.clientY, layer.id); });
+      tab.appendChild(eye);
+      tab.addEventListener('click', function(){ setActiveLayer(layer.id); });
+      tab.addEventListener('keydown', function(e){
+        if(e.key==='Enter' || e.key===' '){ e.preventDefault(); setActiveLayer(layer.id); }
+        else if(e.key==='F2'){ e.preventDefault(); startRenameLayer(layer.id); }
+      });
+      tab.addEventListener('dblclick', function(e){ e.preventDefault(); startRenameLayer(layer.id); });
+      tab.addEventListener('contextmenu', function(e){ e.preventDefault(); showLayerContextMenu(e.clientX, e.clientY, layer.id); });
+      layerTabList.insertBefore(tab, addLayerBtn);
+    });
+  }
+  function startRenameLayer(id){
+    var layer=findLayer(id);
+    if(!layer || editingLayerId!=null) return;
+    hideLayerContextMenu();
+    hideContextMenu();
+    if(activeLayerId!==id){ activeLayerId=id; syncScene(); drawScene(); }
+    editingLayerId=id;
+    // Rebuild tabs is blocked while editing, so edit the existing tab in place.
+    var tab=null;
+    var tabs=layerTabList ? layerTabList.querySelectorAll('.layer-tab') : [];
+    for(var i=0;i<tabs.length;i++){
+      tabs[i].setAttribute('aria-selected', tabs[i].dataset.layerId===String(id) ? 'true' : 'false');
+      if(tabs[i].dataset.layerId===String(id)) tab=tabs[i];
+    }
+    if(!tab){ editingLayerId=null; renderLayerTabs(); return; }
+    // Swap the <button> tab for a plain container holding the input —
+    // an <input> inside a <button> is invalid and won't focus reliably.
+    var editor=document.createElement('div');
+    editor.className='layer-tab editing'; editor.setAttribute('role','tab');
+    editor.setAttribute('aria-selected','true'); editor.dataset.layerId=String(id);
+    var input=document.createElement('input');
+    input.type='text'; input.className='layer-rename-input'; input.value=layer.name;
+    input.maxLength=60; input.setAttribute('aria-label','Rename layer');
+    editor.appendChild(input);
+    layerTabList.insertBefore(editor, tab);
+    tab.remove();
+    var done=false;
+    function commit(){
+      if(done) return; done=true;
+      var newName=input.value.trim().replace(/\s+/g,' ');
+      editingLayerId=null;
+      if(newName) layer.name=newName;
+      renderLayerTabs();
+      if(sceneCanvas) sceneCanvas.focus();
+    }
+    function cancel(){
+      if(done) return; done=true;
+      editingLayerId=null;
+      renderLayerTabs();
+      if(sceneCanvas) sceneCanvas.focus();
+    }
+    input.addEventListener('keydown', function(e){
+      if(e.key==='Enter'){ e.preventDefault(); commit(); }
+      else if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); cancel(); }
+      e.stopPropagation();
+    });
+    input.addEventListener('blur', commit);
+    input.addEventListener('click', function(e){ e.stopPropagation(); });
+    input.addEventListener('dblclick', function(e){ e.stopPropagation(); });
+    input.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+    input.addEventListener('contextmenu', function(e){ e.stopPropagation(); });
+    // Focus after the current click/dblclick finishes, and select the name for quick replacement.
+    setTimeout(function(){ input.focus(); input.select(); }, 0);
+  }
+  function setActiveLayer(id){
+    if(!findLayer(id)) return;
+    activeLayerId=id; syncScene(); hideLayerContextMenu(); renderLayerTabs(); drawScene();
+  }
+  function toggleLayerVisibility(id){
+    var layer=findLayer(id);
+    if(!layer) return;
+    layer.visible = layer.visible===false ? true : false;
+    renderLayerTabs(); drawScene();
+  }
+  function addLayer(){
+    var layer=createLayer();
+    activeLayerId=layer.id; syncScene();
+    renderLayerTabs(); drawScene();
+  }
+  var pendingRemoveLayerId = null;
+  function openRemoveLayerConfirm(id){
+    var layer = findLayer(id);
+    if(!layer || layers.length<=1) return;
+    pendingRemoveLayerId = id;
+    hideLayerContextMenu();
+    if(removeLayerDesc) removeLayerDesc.textContent = 'Remove \u201C' + layer.name + '\u201D? This will delete the layer and all tiles placed on it. This cannot be undone.';
+    if(removeLayerOverlay) removeLayerOverlay.hidden = false;
+    if(removeLayerCancelBtn) removeLayerCancelBtn.focus();
+  }
+  function closeRemoveLayerConfirm(){
+    pendingRemoveLayerId = null;
+    if(removeLayerOverlay) removeLayerOverlay.hidden = true;
+    if(sceneCanvas) sceneCanvas.focus();
+  }
+  function removeLayer(id){
+    if(layers.length<=1) return;
+    var idx=-1; for(var i=0;i<layers.length;i++) if(layers[i].id===id) idx=i;
+    if(idx<0) return;
+    var wasActive = activeLayerId===id;
+    layers.splice(idx,1);
+    if(wasActive){
+      var next = layers[Math.min(idx, layers.length-1)];
+      activeLayerId = next.id; syncScene();
+    }
+    hideLayerContextMenu();
+    pendingRemoveLayerId = null;
+    if(removeLayerOverlay) removeLayerOverlay.hidden = true;
+    renderLayerTabs(); refreshClearBtn(); drawScene();
+    sceneCanvas.focus();
+  }
+  function hideLayerContextMenu(){ if(layerContextMenu) layerContextMenu.hidden = true; layerContextId = null; }
+  function showLayerContextMenu(x, y, layerId){
+    if(!layerContextMenu) return;
+    hideContextMenu();
+    layerContextId = layerId;
+    if(ctxRenameLayerBtn) ctxRenameLayerBtn.disabled = false;
+    if(ctxRemoveLayerBtn) ctxRemoveLayerBtn.disabled = layers.length<=1;
+    layerContextMenu.hidden = false;
+    var w = layerContextMenu.offsetWidth || 180;
+    var h = layerContextMenu.offsetHeight || 88;
+    var left = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+    var top = Math.max(8, Math.min(y, window.innerHeight - h - 8));
+    layerContextMenu.style.left = left + 'px';
+    layerContextMenu.style.top = top + 'px';
+    if(ctxRenameLayerBtn) ctxRenameLayerBtn.focus();
+  }
+
+  function eventCell(canvasEl,e,cellW,cellH){
+    var rect=canvasEl.getBoundingClientRect();
+    if(rect.width===0||rect.height===0) return null;
+    var x=(e.clientX-rect.left)*(canvasEl.width/rect.width);
+    var y=(e.clientY-rect.top)*(canvasEl.height/rect.height);
+    return {col:Math.floor(x/cellW), row:Math.floor(y/cellH), x:x, y:y};
+  }
+
+  /* Tileset tabs — same pattern as the layer tabs: one tab per tileset,
+     named after the uploaded file, + adds a tileset, right-clicking a tab
+     offers Remove (with a confirmation first), and only the active
+     tileset's canvas is shown in the pane body. */
+  var tilesetContextId = null;
+  var pendingRemoveTilesetId = null;
+  function renderTilesetTabs(){
+    if(!tilesetTabList) return;
+    var old = tilesetTabList.querySelectorAll('.layer-tab');
+    for(var i=0;i<old.length;i++) old[i].remove();
+    tilesets.forEach(function(ts){
+      var tab=document.createElement('button');
+      tab.type='button'; tab.className='layer-tab'; tab.setAttribute('role','tab');
+      tab.dataset.tilesetId = String(ts.id);
+      tab.setAttribute('aria-selected', ts.id===activeTilesetId ? 'true' : 'false');
+      tab.setAttribute('aria-label', ts.name + (ts.id===activeTilesetId ? ' (active tileset)' : '') + ' — right-click for options');
+      tab.title = ts.name + ' · Right-click for options';
+      var name=document.createElement('span'); name.className='layer-tab-name'; name.textContent=ts.name;
+      tab.appendChild(name);
+      tab.addEventListener('click', function(){ setActiveTileset(ts.id); });
+      tab.addEventListener('contextmenu', function(e){ e.preventDefault(); showTilesetContextMenu(e.clientX, e.clientY, ts.id); });
+      tilesetTabList.insertBefore(tab, addBtn);
+    });
+  }
+  function renderTilesetBody(){
+    if(!tilesetBody) return;
+    tilesetBody.innerHTML='';
+    var ts=findTileset(activeTilesetId);
+    if(!ts) return;
+    var view=document.createElement('div'); view.className='tileset-view';
+    var shell=document.createElement('div'); shell.className='canvas-shell';
+    var canvas=document.createElement('canvas');
+    canvas.className='tileset-canvas';
+    canvas.width=ts.img.naturalWidth; canvas.height=ts.img.naturalHeight;
+    canvas.setAttribute('aria-label','Tileset '+ts.name+' — drag a cell from here onto the scene');
+    shell.appendChild(canvas); view.appendChild(shell);
+    tilesetBody.appendChild(view);
+    // Only the active tileset has a live canvas; drop stale refs on the rest.
+    tilesets.forEach(function(t){ if(t.id!==ts.id){ t.canvas=null; t.ctx=null; } });
+    ts.canvas=canvas; ts.ctx=canvas.getContext('2d');
+    canvas.addEventListener('pointerdown', function(e){ onTilesetPointerDown(ts, canvas, e); });
+    drawTileset(ts);
+  }
+  function renderTilesetPane(){
+    renderTilesetTabs();
+    renderTilesetBody();
+    updateMeta(); updateSelectedMeta();
+  }
+  function setActiveTileset(id){
+    if(!findTileset(id)) return;
+    activeTilesetId=id; hideTilesetContextMenu(); renderTilesetPane();
+  }
+  function hideTilesetContextMenu(){ if(tilesetContextMenu) tilesetContextMenu.hidden = true; tilesetContextId = null; }
+  function showTilesetContextMenu(x, y, tilesetId){
+    if(!tilesetContextMenu) return;
+    hideContextMenu(); hideLayerContextMenu();
+    tilesetContextId = tilesetId;
+    tilesetContextMenu.hidden = false;
+    var w = tilesetContextMenu.offsetWidth || 180;
+    var h = tilesetContextMenu.offsetHeight || 52;
+    var left = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+    var top = Math.max(8, Math.min(y, window.innerHeight - h - 8));
+    tilesetContextMenu.style.left = left + 'px';
+    tilesetContextMenu.style.top = top + 'px';
+    if(ctxRemoveTilesetBtn) ctxRemoveTilesetBtn.focus();
+  }
+  function openRemoveTilesetConfirm(id){
+    var ts = findTileset(id);
+    if(!ts) return;
+    pendingRemoveTilesetId = id;
+    hideTilesetContextMenu();
+    if(removeTilesetDesc) removeTilesetDesc.textContent = 'Remove \u201C' + ts.name + '\u201D? Tiles placed from it will be cleared from the scene, on every layer. This cannot be undone.';
+    if(removeTilesetOverlay) removeTilesetOverlay.hidden = false;
+    if(removeTilesetCancelBtn) removeTilesetCancelBtn.focus();
+  }
+  function closeRemoveTilesetConfirm(){
+    pendingRemoveTilesetId = null;
+    if(removeTilesetOverlay) removeTilesetOverlay.hidden = true;
+    if(addBtn) addBtn.focus();
+  }
+  function removeTileset(id){
+    var idx=-1; for(var i=0;i<tilesets.length;i++) if(tilesets[i].id===id) idx=i;
+    if(idx<0) return;
+    var removed=tilesets[idx];
+    if(removed.url) URL.revokeObjectURL(removed.url);
+    tilesets.splice(idx,1);
+    // Clear any scene tiles that came from this tileset, on every layer; other tilesets are unaffected.
+    layers.forEach(function(layer){ for(var r=0;r<SCENE_ROWS;r++) for(var c=0;c<SCENE_COLS;c++) if(layer.grid[r][c] && layer.grid[r][c].tilesetId===id) layer.grid[r][c]=null; });
+    if(selected && selected.tilesetId===id) selected=null;
+    if(dragTile && dragTile.tilesetId===id) endDrag();
+    if(activeTilesetId===id){
+      var next = tilesets[Math.min(idx, tilesets.length-1)];
+      activeTilesetId = next ? next.id : null;
+    }
+    pendingRemoveTilesetId = null;
+    if(removeTilesetOverlay) removeTilesetOverlay.hidden = true;
+    renderTilesetPane(); renderLayerTabs();
+    refreshClearBtn(); drawScene();
+  }
+
+  function loadFile(file, tw, th){
+    if(!file) return;
+    if(!/^image\//.test(file.type) && !/\.(png|jpe?g|webp|gif)$/i.test(file.name)){ return; }
+    var useW = (tw>0?tw:lastTileW), useH=(th>0?th:lastTileH);
+    lastTileW=useW; lastTileH=useH;
+    var url=URL.createObjectURL(file);
+    var img=new Image();
+    img.onload=function(){
+      var isFirst = tilesets.length===0;
+      var ts={ id:nextId++, name:file.name, file:file, img:img, url:url, tileW:useW, tileH:useH,
+        cols:Math.floor(img.naturalWidth/useW), rows:Math.floor(img.naturalHeight/useH), size:file.size||0, canvas:null, ctx:null };
+      tilesets.push(ts);
+      activeTilesetId = ts.id;
+      if(isFirst){ sceneTileW=useW; sceneTileH=useH; resetScene(); refreshClearBtn(); layoutScene(); }
+      renderTilesetPane();
+      drawScene();
+    };
+    img.onerror=function(){ URL.revokeObjectURL(url); };
+    img.src=url;
+  }
+
+  /* Modal */
+  function openModal(){ formError.textContent=''; input.value=''; overlay.hidden=false; input.focus(); }
+  function closeModal(){ overlay.hidden=true; addBtn.focus(); }
+  addBtn.addEventListener('click', openModal);
+  cancelBtn.addEventListener('click', closeModal);
+  overlay.addEventListener('click', function(e){ if(e.target===overlay) closeModal(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && !overlay.hidden) closeModal(); });
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var file=input.files && input.files[0];
+    if(!file){ formError.textContent='Choose a tileset image first.'; input.focus(); return; }
+    if(!/^image\//.test(file.type) && !/\.(png|jpe?g|webp|gif)$/i.test(file.name)){ formError.textContent='That file does not look like an image — try a PNG.'; return; }
+    var tw=parseInt(tileWidthInput.value,10), th=parseInt(tileHeightInput.value,10);
+    if(!(tw>=1)||!(th>=1)){ formError.textContent='Tile width and height must be whole numbers of at least 1 px.'; return; }
+    formError.textContent=''; closeModal(); loadFile(file,tw,th); input.value='';
+  });
+
+  /* Drag tile to scene */
+  var dragTile=null, ghost=null;
+  function makeGhost(tile){
+    var ts=findTileset(tile.tilesetId); if(!ts) return null;
+    var g=document.createElement('canvas'); g.width=ts.tileW; g.height=ts.tileH; g.className='drag-ghost';
+    g.style.width=Math.max(ts.tileW,28)+'px'; g.style.height=Math.max(ts.tileH,28)+'px';
+    g.getContext('2d').drawImage(ts.img, tile.col*ts.tileW, tile.row*ts.tileH, ts.tileW, ts.tileH, 0,0,ts.tileW,ts.tileH);
+    document.body.appendChild(g); return g;
+  }
+  function moveGhost(e){ if(!ghost) return; ghost.style.left=(e.clientX-ghost.offsetWidth/2)+'px'; ghost.style.top=(e.clientY-ghost.offsetHeight/2)+'px'; }
+  function sceneCellAt(e){
+    var cell=eventCell(sceneCanvas,e,sceneTileW,sceneTileH);
+    if(!cell) return null;
+    if(cell.col<0||cell.row<0||cell.col>=SCENE_COLS||cell.row>=SCENE_ROWS) return null;
+    return cell;
+  }
+  function endDrag(){
+    if(ghost){ ghost.remove(); ghost=null; }
+    dragTile=null; hoverScene=null; sceneShell.classList.remove('drop-target'); drawScene();
+    document.removeEventListener('pointermove', onDragMove);
+    document.removeEventListener('pointerup', onDragUp);
+  }
+  function onDragMove(e){ if(!dragTile) return; moveGhost(e); var cell=sceneCellAt(e); hoverScene=cell; sceneShell.classList.toggle('drop-target', !!cell); drawScene(); }
+  function onDragUp(e){
+    if(!dragTile){ endDrag(); return; }
+    var cell=sceneCellAt(e); var tile=dragTile; endDrag();
+    if(cell){ scene[cell.row][cell.col]={tilesetId:tile.tilesetId, col:tile.col, row:tile.row}; refreshClearBtn(); renderLayerTabs(); drawScene(); }
+  }
+  function onTilesetPointerDown(ts, canvas, e){
+    var cell=eventCell(canvas,e,ts.tileW,ts.tileH);
+    if(!cell||cell.col<0||cell.row<0||cell.col>=ts.cols||cell.row>=ts.rows) return;
+    e.preventDefault();
+    selected={tilesetId:ts.id, col:cell.col, row:cell.row};
+    updateSelectedMeta(); drawAllTilesets();
+    dragTile={tilesetId:ts.id, col:cell.col, row:cell.row};
+    ghost=makeGhost(dragTile); moveGhost(e);
+    document.addEventListener('pointermove', onDragMove);
+    document.addEventListener('pointerup', onDragUp);
+  }
+
+  /* Paint / erase on scene */
+  var painting=false;
+  function paintAt(e){
+    var cell=sceneCellAt(e); if(!cell||!selected) return;
+    scene[cell.row][cell.col]={tilesetId:selected.tilesetId, col:selected.col, row:selected.row};
+    refreshClearBtn(); renderLayerTabs(); drawScene();
+  }
+  sceneCanvas.addEventListener('pointerdown', function(e){ if(e.button===2) return; hideContextMenu(); hideLayerContextMenu(); if(!selected) return; painting=true; paintAt(e); });
+  sceneCanvas.addEventListener('pointermove', function(e){ if(painting) paintAt(e); });
+  document.addEventListener('pointerup', function(){ painting=false; });
+  sceneCanvas.addEventListener('contextmenu', function(e){
+    e.preventDefault();
+    hideLayerContextMenu();
+    var cell=sceneCellAt(e);
+    // Show the menu even if the click is just outside a cell, anchored to the scene.
+    showContextMenu(e.clientX, e.clientY, cell);
+  });
+  if(ctxClearSceneBtn) ctxClearSceneBtn.addEventListener('click', function(){
+    resetScene(); refreshClearBtn(); renderLayerTabs(); drawScene(); hideContextMenu(); sceneCanvas.focus();
+  });
+  if(ctxPropertiesBtn) ctxPropertiesBtn.addEventListener('click', function(){
+    // Capture the right-clicked cell before hideContextMenu() clears it.
+    var cell = contextCell;
+    openProperties(cell);
+  });
+  if(propsCloseBtn) propsCloseBtn.addEventListener('click', closeProperties);
+  if(propsOverlay) propsOverlay.addEventListener('click', function(e){ if(e.target===propsOverlay) closeProperties(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && propsOverlay && !propsOverlay.hidden) closeProperties(); });
+  document.addEventListener('pointerdown', function(e){
+    if(contextMenu && !contextMenu.hidden && !contextMenu.contains(e.target) && e.target!==sceneCanvas) hideContextMenu();
+    if(layerContextMenu && !layerContextMenu.hidden && !layerContextMenu.contains(e.target)) hideLayerContextMenu();
+    if(tilesetContextMenu && !tilesetContextMenu.hidden && !tilesetContextMenu.contains(e.target)) hideTilesetContextMenu();
+  });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape'){ hideContextMenu(); hideLayerContextMenu(); hideTilesetContextMenu(); } });
+  window.addEventListener('resize', function(){ hideContextMenu(); hideLayerContextMenu(); hideTilesetContextMenu(); });
+  window.addEventListener('scroll', function(){ hideContextMenu(); hideLayerContextMenu(); hideTilesetContextMenu(); }, true);
+
+  /* Layer help — pop-up dialog */
+  function openLayerHelp(){
+    hideContextMenu(); hideLayerContextMenu();
+    if(layerHelpOverlay) layerHelpOverlay.hidden = false;
+    if(layerHelpCloseBtn) layerHelpCloseBtn.focus();
+  }
+  function closeLayerHelp(){
+    if(layerHelpOverlay) layerHelpOverlay.hidden = true;
+    if(layerHelpBtn) layerHelpBtn.focus();
+  }
+  if(layerHelpBtn) layerHelpBtn.addEventListener('click', openLayerHelp);
+  if(layerHelpCloseBtn) layerHelpCloseBtn.addEventListener('click', closeLayerHelp);
+  if(layerHelpOverlay) layerHelpOverlay.addEventListener('click', function(e){ if(e.target===layerHelpOverlay) closeLayerHelp(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && layerHelpOverlay && !layerHelpOverlay.hidden) closeLayerHelp(); });
+
+  /* Layer add / remove */
+  if(addLayerBtn) addLayerBtn.addEventListener('click', addLayer);
+  if(ctxRenameLayerBtn) ctxRenameLayerBtn.addEventListener('click', function(){
+    if(layerContextId!=null) startRenameLayer(layerContextId);
+  });
+  if(ctxRemoveLayerBtn) ctxRemoveLayerBtn.addEventListener('click', function(){
+    if(layerContextId!=null) openRemoveLayerConfirm(layerContextId);
+  });
+  if(removeLayerConfirmBtn) removeLayerConfirmBtn.addEventListener('click', function(){
+    if(pendingRemoveLayerId!=null) removeLayer(pendingRemoveLayerId);
+  });
+  if(removeLayerCancelBtn) removeLayerCancelBtn.addEventListener('click', closeRemoveLayerConfirm);
+  if(removeLayerOverlay) removeLayerOverlay.addEventListener('click', function(e){ if(e.target===removeLayerOverlay) closeRemoveLayerConfirm(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && removeLayerOverlay && !removeLayerOverlay.hidden) closeRemoveLayerConfirm(); });
+
+  /* Tileset help — pop-up dialog, same as the layer help */
+  function openTilesetHelp(){
+    hideContextMenu(); hideLayerContextMenu(); hideTilesetContextMenu();
+    if(tilesetHelpOverlay) tilesetHelpOverlay.hidden = false;
+    if(tilesetHelpCloseBtn) tilesetHelpCloseBtn.focus();
+  }
+  function closeTilesetHelp(){
+    if(tilesetHelpOverlay) tilesetHelpOverlay.hidden = true;
+    if(tilesetHelpBtn) tilesetHelpBtn.focus();
+  }
+  if(tilesetHelpBtn) tilesetHelpBtn.addEventListener('click', openTilesetHelp);
+  if(tilesetHelpCloseBtn) tilesetHelpCloseBtn.addEventListener('click', closeTilesetHelp);
+  if(tilesetHelpOverlay) tilesetHelpOverlay.addEventListener('click', function(e){ if(e.target===tilesetHelpOverlay) closeTilesetHelp(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && tilesetHelpOverlay && !tilesetHelpOverlay.hidden) closeTilesetHelp(); });
+
+  /* Tileset remove — right-click a tileset tab, confirm, then remove */
+  if(ctxRemoveTilesetBtn) ctxRemoveTilesetBtn.addEventListener('click', function(){
+    if(tilesetContextId!=null) openRemoveTilesetConfirm(tilesetContextId);
+  });
+  if(removeTilesetConfirmBtn) removeTilesetConfirmBtn.addEventListener('click', function(){
+    if(pendingRemoveTilesetId!=null) removeTileset(pendingRemoveTilesetId);
+  });
+  if(removeTilesetCancelBtn) removeTilesetCancelBtn.addEventListener('click', closeRemoveTilesetConfirm);
+  if(removeTilesetOverlay) removeTilesetOverlay.addEventListener('click', function(e){ if(e.target===removeTilesetOverlay) closeRemoveTilesetConfirm(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && removeTilesetOverlay && !removeTilesetOverlay.hidden) closeRemoveTilesetConfirm(); });
+
+  /* Drop an image file onto the tileset pane to add it */
+  ['dragenter','dragover'].forEach(function(ev){ tilesetScroll.addEventListener(ev, function(e){ e.preventDefault(); tilesetScroll.classList.add('dragging'); }); });
+  ['dragleave','drop'].forEach(function(ev){ tilesetScroll.addEventListener(ev, function(e){ e.preventDefault(); tilesetScroll.classList.remove('dragging'); }); });
+  tilesetScroll.addEventListener('drop', function(e){
+    var f=e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if(f) loadFile(f, parseInt(tileWidthInput.value,10)||lastTileW, parseInt(tileHeightInput.value,10)||lastTileH);
+  });
+
+  /* Hamburger menu — global actions live here (Export today; the menu is
+     where future global functions go, one .app-menu-item each). */
+  function hideAppMenu(){
+    if(appMenu) appMenu.hidden = true;
+    if(menuBtn) menuBtn.setAttribute('aria-expanded','false');
+  }
+  function showAppMenu(){
+    hideContextMenu(); hideLayerContextMenu(); hideTilesetContextMenu();
+    if(appMenu) appMenu.hidden = false;
+    if(menuBtn) menuBtn.setAttribute('aria-expanded','true');
+    if(menuExportBtn) menuExportBtn.focus();
+  }
+  function toggleAppMenu(){
+    if(appMenu && !appMenu.hidden) hideAppMenu(); else showAppMenu();
+  }
+  if(menuBtn) menuBtn.addEventListener('click', function(e){ e.stopPropagation(); toggleAppMenu(); });
+  document.addEventListener('pointerdown', function(e){
+    if(appMenu && !appMenu.hidden && !appMenu.contains(e.target) && e.target!==menuBtn && !menuBtn.contains(e.target)) hideAppMenu();
+  });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') hideAppMenu(); });
+  window.addEventListener('resize', hideAppMenu);
+
+  /* Export — the one export option: a single ZIP download generated in
+     the browser, holding scene.json (the map data) and the tileset
+     image files under tilesets/. */
+  function downloadBlob(blob, filename){
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }
+  function openExport(){
+    hideAppMenu();
+    if(exportSceneSize) exportSceneSize.textContent = SCENE_COLS + ' × ' + SCENE_ROWS + ' cells · ' + (SCENE_COLS*sceneTileW) + ' × ' + (SCENE_ROWS*sceneTileH) + ' px';
+    if(exportLayersEl) exportLayersEl.textContent = String(layers.length) + (layers.length===1 ? ' layer' : ' layers');
+    if(exportPlaced) exportPlaced.textContent = String(countPlacedTiles());
+    if(exportError) exportError.textContent = '';
+    if(exportZipBtn) exportZipBtn.disabled = false;
+    if(exportOverlay) exportOverlay.hidden = false;
+    if(exportCancelBtn) exportCancelBtn.focus();
+  }
+  function closeExport(){
+    if(exportOverlay) exportOverlay.hidden = true;
+    if(menuBtn) menuBtn.focus();
+  }
+  /* ZIP entry names for the tilesets: the original file names, kept under
+     tilesets/, with path separators stripped and duplicates numbered so
+     two uploads with the same name don't overwrite each other. */
+  function tilesetZipNames(){
+    var used = {};
+    return tilesets.map(function(ts){
+      var base = String(ts.name || 'tileset.png').replace(/[\\\/:*?"<>|]/g, '_').replace(/^\.+/, '') || 'tileset.png';
+      var name = base, n = 2;
+      while(used[name.toLowerCase()]){
+        var dot = base.lastIndexOf('.');
+        name = dot > 0 ? base.slice(0, dot) + ' (' + n + ')' + base.slice(dot) : base + ' (' + n + ')';
+        n++;
+      }
+      used[name.toLowerCase()] = true;
+      return 'tilesets/' + name;
+    });
+  }
+  function buildSceneData(zipNames){
+    return {
+      format: 'tile-editor-scene',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      grid: { columns: SCENE_COLS, rows: SCENE_ROWS, tileWidth: sceneTileW, tileHeight: sceneTileH },
+      tilesets: tilesets.map(function(ts, i){
+        return { index: i, name: ts.name, file: zipNames ? zipNames[i] : ts.name, tileWidth: ts.tileW, tileHeight: ts.tileH, columns: ts.cols, rows: ts.rows, imageWidth: ts.img.naturalWidth, imageHeight: ts.img.naturalHeight };
+      }),
+      // Each layer's tiles are rows of cells; a cell is null (empty) or
+      // {tileset: <tileset index>, col, row} — the cell's position in its tileset.
+      layers: layers.map(function(layer){
+        return {
+          name: layer.name,
+          visible: layer.visible!==false,
+          tiles: layer.grid.map(function(row){
+            return row.map(function(cell){
+              if(!cell) return null;
+              var idx = -1;
+              for(var i=0;i<tilesets.length;i++) if(tilesets[i].id===cell.tilesetId) idx=i;
+              if(idx<0) return null;
+              return { tileset: idx, col: cell.col, row: cell.row };
+            });
+          })
+        };
+      })
+    };
+  }
+  function canvasToPngBytes(canvas){
+    return new Promise(function(resolve, reject){
+      if(canvas.toBlob){
+        canvas.toBlob(function(blob){
+          if(!blob){ reject(new Error('Could not render the scene image.')); return; }
+          blob.arrayBuffer().then(function(buf){ resolve(new Uint8Array(buf)); }, reject);
+        }, 'image/png');
+      } else {
+        try {
+          var b64 = canvas.toDataURL('image/png').split(',')[1];
+          var bin = atob(b64);
+          var bytes = new Uint8Array(bin.length);
+          for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+          resolve(bytes);
+        } catch(err){ reject(err); }
+      }
+    });
+  }
+  function tilesetToBytes(ts){
+    // Prefer the original uploaded file bytes, so the ZIP holds the exact
+    // image the user added; fall back to re-encoding the loaded image.
+    if(ts.file && ts.file.arrayBuffer){
+      return ts.file.arrayBuffer().then(function(buf){ return new Uint8Array(buf); });
+    }
+    var c = document.createElement('canvas');
+    c.width = ts.img.naturalWidth; c.height = ts.img.naturalHeight;
+    c.getContext('2d').drawImage(ts.img, 0, 0);
+    return canvasToPngBytes(c);
+  }
+  /* Minimal store-only (no compression) ZIP writer — enough for a handful
+     of already-compressed PNG/JSON files, with no library needed. */
+  var CRC_TABLE = null;
+  function crc32(data){
+    if(!CRC_TABLE){
+      CRC_TABLE = new Int32Array(256);
+      for(var n=0;n<256;n++){
+        var c = n;
+        for(var k=0;k<8;k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        CRC_TABLE[n] = c;
+      }
+    }
+    var crc = -1;
+    for(var i=0;i<data.length;i++) crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ data[i]) & 0xFF];
+    return (crc ^ -1) >>> 0;
+  }
+  function makeZipBlob(files){
+    var enc = new TextEncoder();
+    var now = new Date();
+    var dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2)) & 0xFFFF;
+    var dosDate = (((Math.max(0, now.getFullYear() - 1980)) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+    var parts = [];
+    var central = [];
+    var offset = 0;
+    files.forEach(function(f){
+      var nameBytes = enc.encode(f.name);
+      var crc = crc32(f.data);
+      var local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true);
+      local.setUint16(4, 20, true);          // version needed
+      local.setUint16(6, 0x0800, true);      // UTF-8 file names
+      local.setUint16(8, 0, true);           // method: store
+      local.setUint16(10, dosTime, true);
+      local.setUint16(12, dosDate, true);
+      local.setUint32(14, crc, true);
+      local.setUint32(18, f.data.length, true);
+      local.setUint32(22, f.data.length, true);
+      local.setUint16(26, nameBytes.length, true);
+      local.setUint16(28, 0, true);
+      parts.push(new Uint8Array(local.buffer), nameBytes, f.data);
+      var cen = new DataView(new ArrayBuffer(46));
+      cen.setUint32(0, 0x02014b50, true);
+      cen.setUint16(4, 20, true);
+      cen.setUint16(6, 20, true);
+      cen.setUint16(8, 0x0800, true);
+      cen.setUint16(10, 0, true);
+      cen.setUint16(12, dosTime, true);
+      cen.setUint16(14, dosDate, true);
+      cen.setUint32(16, crc, true);
+      cen.setUint32(20, f.data.length, true);
+      cen.setUint32(24, f.data.length, true);
+      cen.setUint16(28, nameBytes.length, true);
+      cen.setUint32(42, offset, true);
+      central.push(new Uint8Array(cen.buffer), nameBytes);
+      offset += 30 + nameBytes.length + f.data.length;
+    });
+    var centralSize = 0;
+    central.forEach(function(p){ centralSize += p.length; });
+    var end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true);
+    end.setUint16(8, files.length, true);
+    end.setUint16(10, files.length, true);
+    end.setUint32(12, centralSize, true);
+    end.setUint32(16, offset, true);
+    return new Blob(parts.concat(central, [new Uint8Array(end.buffer)]), {type:'application/zip'});
+  }
+  function exportZip(){
+    if(exportZipBtn) exportZipBtn.disabled = true;
+    if(exportError) exportError.textContent = '';
+    var zipNames = tilesetZipNames();
+    var enc = new TextEncoder();
+    var jsonBytes = enc.encode(JSON.stringify(buildSceneData(zipNames), null, 2));
+    var jobs = [];
+    tilesets.forEach(function(ts){ jobs.push(tilesetToBytes(ts)); });
+    Promise.all(jobs).then(function(results){
+      var files = [
+        { name: 'scene.json', data: jsonBytes }
+      ];
+      tilesets.forEach(function(ts, i){
+        files.push({ name: zipNames[i], data: results[i] });
+      });
+      downloadBlob(makeZipBlob(files), 'scene.zip');
+      closeExport();
+    }).catch(function(){
+      if(exportError) exportError.textContent = 'Export failed — the ZIP could not be built. Try again.';
+      if(exportZipBtn) exportZipBtn.disabled = false;
+    });
+  }
+  if(menuExportBtn) menuExportBtn.addEventListener('click', openExport);
+  if(exportCancelBtn) exportCancelBtn.addEventListener('click', closeExport);
+  if(exportZipBtn) exportZipBtn.addEventListener('click', exportZip);
+  if(exportOverlay) exportOverlay.addEventListener('click', function(e){ if(e.target===exportOverlay) closeExport(); });
+  document.addEventListener('keydown', function(e){
+    if(e.key==='Escape' && exportOverlay && !exportOverlay.hidden) closeExport();
+    if((e.ctrlKey || e.metaKey) && (e.key==='e' || e.key==='E') && !editingLayerId){
+      var anyModalOpen = [overlay, propsOverlay, layerHelpOverlay, tilesetHelpOverlay, removeLayerOverlay, removeTilesetOverlay].some(function(o){ return o && !o.hidden; });
+      if(!anyModalOpen && (!exportOverlay || exportOverlay.hidden)){ e.preventDefault(); openExport(); }
+    }
+  });
+
+  /* Initial render */
+  renderTilesetPane();
+  renderLayerTabs();
+  layoutScene();
+})();
+</script>
+</body>
+</html>
