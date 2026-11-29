@@ -18,8 +18,8 @@ interface LayersPaneProps {
   onLayerHelpClick: () => void
 }
 
-/** The layer pane: one bordered card holding the layer tab strip on top
- *  and the scene directly below it — no heading, no grid-size line. */
+/** The layer pane: one bordered card with a Layer(s) title, the layer
+ *  tab strip below it, and the scene directly below that. */
 export function LayersPane({
   editingLayerId,
   onEditingLayerChange,
@@ -35,6 +35,7 @@ export function LayersPane({
 
   return (
     <div className="layers-pane">
+      <h2 className="pane-title">Layer(s)</h2>
       <div className="layer-tab-list" role="tablist" aria-label="Scene layers">
         {state.layers.map((layer) => (
           <LayerTab

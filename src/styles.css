@@ -113,6 +113,7 @@
      card, the layer tab strip on top, and the active tab merging into the
      scene area directly below it (no separate floating boxes or gap). */
   .layers-pane{width:100%;flex:1;min-height:0;max-width:100%;background:var(--panel);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);overflow:hidden;display:flex;flex-direction:column}
+  .pane-title{margin:0;padding:10px 12px 2px;background:var(--stage);font-size:15px;font-weight:700;letter-spacing:.01em}
   .layer-tab-list{display:flex;gap:4px;align-items:flex-end;flex-wrap:wrap;padding:8px 10px 0;background:var(--stage);border-bottom:1px solid var(--line)}
   .scene-pane-body{flex:1;min-height:0;padding:12px;background:var(--panel);display:flex;justify-content:flex-start;align-items:flex-start;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
   .scene-pane-body::-webkit-scrollbar{width:10px;height:10px}
