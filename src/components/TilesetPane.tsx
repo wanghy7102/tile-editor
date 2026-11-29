@@ -14,9 +14,10 @@ interface TilesetPaneProps {
   onCellPointerDown: (tile: SelectedTile, e: React.PointerEvent) => void
 }
 
-/** The tileset pane — works like the Layers pane: a Tileset(s) title,
- *  then the tab strip holding one tab per tileset (named after its file),
- *  and the active tileset's canvas below, scrollable when it is tall. */
+/** The tileset pane — works like the Layers pane: the tab strip at
+ *  the top starts with a "Tilesets" label tab, then one tab per tileset
+ *  (named after its file), and the active tileset's canvas is shown
+ *  below, scrollable when it is tall. */
 export function TilesetPane({
   formTileW,
   formTileH,
@@ -46,8 +47,8 @@ export function TilesetPane({
 
   return (
     <div className="tabbed-pane">
-      <h2 className="pane-title">Tileset(s)</h2>
       <div className="layer-tab-list" role="tablist" aria-label="Tilesets">
+        <span className="layer-tab pane-label-tab">Tilesets</span>
         {state.tilesets.map((ts) => (
           <button
             key={ts.id}

@@ -113,7 +113,6 @@
      card, the layer tab strip on top, and the active tab merging into the
      scene area directly below it (no separate floating boxes or gap). */
   .layers-pane{width:100%;flex:1;min-height:0;max-width:100%;background:var(--panel);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);overflow:hidden;display:flex;flex-direction:column}
-  .pane-title{margin:0;padding:10px 12px 2px;background:var(--stage);font-size:15px;font-weight:700;letter-spacing:.01em}
   .layer-tab-list{display:flex;gap:4px;align-items:flex-end;flex-wrap:wrap;padding:8px 10px 0;background:var(--stage);border-bottom:1px solid var(--line)}
   .scene-pane-body{flex:1;min-height:0;padding:12px;background:var(--panel);display:flex;justify-content:flex-start;align-items:flex-start;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
   .scene-pane-body::-webkit-scrollbar{width:10px;height:10px}
@@ -122,6 +121,9 @@
   .scene-pane-body::-webkit-scrollbar-corner{background:var(--stage)}
   .scene-pane-body .canvas-shell{background:transparent;border:none;border-radius:0;box-shadow:none;padding:0;width:auto;flex-shrink:0}
   .layer-tab{appearance:none;font:inherit;font-size:13.5px;font-weight:700;line-height:1;padding:10px 14px;border:1px solid var(--line);border-bottom:none;border-radius:9px 9px 0 0;background:transparent;color:var(--ink-soft);cursor:pointer;display:inline-flex;align-items:center;gap:7px;max-width:200px}
+  /* A tab-shaped label (not a clickable tab): the pane name at the
+     head of the tab strip, in ink rather than the muted tab colour. */
+  .pane-label-tab{cursor:default;color:var(--ink)}
   .layer-tab .layer-tab-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .layer-tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   .layer-tab.layer-hidden{color:var(--ink-soft)}
