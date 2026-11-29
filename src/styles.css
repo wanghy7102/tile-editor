@@ -31,7 +31,7 @@
   *{box-sizing:border-box}
   html,body{height:100%}
   body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
-  .wrap{min-height:100dvh;display:flex;flex-direction:column}
+  .wrap{height:100dvh;max-height:100dvh;overflow:hidden;display:flex;flex-direction:column}
   /* Slim top bar — home for global actions. Just the hamburger button on
      the left; its menu is where Export (and future global functions) live,
      so the scene keeps the rest of the screen. */
@@ -96,13 +96,13 @@
   .props-row dd{flex:1;min-width:0;margin:0;font-size:14px;font-weight:600;text-align:right;word-break:break-word}
   .props-row dd .props-sub{font-weight:400;color:var(--ink-soft);font-size:12.5px}
 
-  .workspace{flex:1;background:var(--stage);padding:20px 18px 28px;display:flex;gap:18px;align-items:stretch;overflow:auto}
+  .workspace{flex:1;min-height:0;background:var(--stage);padding:20px 18px 28px;display:flex;gap:18px;align-items:stretch;overflow:hidden}
   .scene-panel{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:stretch}
   .side-panel{flex:0 0 384px;min-height:0;max-width:100%;width:384px;display:flex;flex-direction:column}
   @media (max-width:900px){
     .workspace{flex-direction:column}
-    .side-panel{flex:0 0 auto;width:100%}
-    .scene-panel{width:100%}
+    .side-panel{flex:0 1 auto;width:100%;min-height:0;max-height:45%}
+    .scene-panel{flex:1 1 0;min-height:0;width:100%}
   }
   .panel-head{width:100%;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px}
   .panel-head h2{margin:0;font-size:15px;font-weight:700;letter-spacing:.01em}
