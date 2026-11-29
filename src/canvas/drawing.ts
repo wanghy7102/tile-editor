@@ -64,35 +64,57 @@ export interface DrawSceneOptions {
   sceneTileW: number
   sceneTileH: number
   hover: TilePos | null
+  selectedObject?: { layerId: number; objectId: number } | null
 }
 
 /** Draw the scene: every visible layer stacked in tab order (first tab at
- *  the bottom), then grid lines, then the drag-hover highlight. */
+ *  the bottom) — tile layers paint their grids, object layers paint each
+ *  object's tile picture — then grid lines, the drag-hover highlight,
+ *  and the selected object's outline. */
 export function drawScene(canvas: HTMLCanvasElement, opts: DrawSceneOptions): void {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
-  const { layers, tilesets, sceneTileW, sceneTileH, hover } = opts
+  const { layers, tilesets, sceneTileW, sceneTileH, hover, selectedObject } = opts
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   for (const layer of layers) {
     if (layer.visible === false) continue
-    for (let r = 0; r < layer.grid.length; r++) {
-      for (let c = 0; c < layer.grid[r].length; c++) {
-        const cell = layer.grid[r][c]
-        if (cell) {
-          const ts = findTileset(tilesets, cell.tilesetId)
-          if (ts) {
-            ctx.drawImage(
-              ts.img,
-              cell.col * ts.tileW,
-              cell.row * ts.tileH,
-              ts.tileW,
-              ts.tileH,
-              c * sceneTileW,
-              r * sceneTileH,
-              sceneTileW,
-              sceneTileH,
-            )
+    if (layer.kind === 'tile') {
+      for (let r = 0; r < layer.grid.length; r++) {
+        for (let c = 0; c < layer.grid[r].length; c++) {
+          const cell = layer.grid[r][c]
+          if (cell) {
+            const ts = findTileset(tilesets, cell.tilesetId)
+            if (ts) {
+              ctx.drawImage(
+                ts.img,
+                cell.col * ts.tileW,
+                cell.row * ts.tileH,
+                ts.tileW,
+                ts.tileH,
+                c * sceneTileW,
+                r * sceneTileH,
+                sceneTileW,
+                sceneTileH,
+              )
+            }
           }
+        }
+      }
+    } else {
+      for (const obj of layer.objects) {
+        const ts = findTileset(tilesets, obj.tilesetId)
+        if (ts) {
+          ctx.drawImage(
+            ts.img,
+            obj.tileCol * ts.tileW,
+            obj.tileRow * ts.tileH,
+            ts.tileW,
+            ts.tileH,
+            obj.col * sceneTileW,
+            obj.row * sceneTileH,
+            sceneTileW,
+            sceneTileH,
+          )
         }
       }
     }
@@ -109,6 +131,25 @@ export function drawScene(canvas: HTMLCanvasElement, opts: DrawSceneOptions): vo
       sceneTileH - 2,
     )
     ctx.restore()
+  }
+  if (selectedObject) {
+    for (const layer of layers) {
+      if (layer.kind !== 'object' || layer.id !== selectedObject.layerId) {
+        continue
+      }
+      const obj = layer.objects.find((o) => o.id === selectedObject.objectId)
+      if (!obj) continue
+      ctx.save()
+      ctx.strokeStyle = accentColor()
+      ctx.lineWidth = 3
+      ctx.strokeRect(
+        obj.col * sceneTileW + 1.5,
+        obj.row * sceneTileH + 1.5,
+        sceneTileW - 3,
+        sceneTileH - 3,
+      )
+      ctx.restore()
+    }
   }
 }
 

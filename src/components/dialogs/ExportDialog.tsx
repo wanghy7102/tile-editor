@@ -1,24 +1,26 @@
 import { useState } from 'react'
-import { countPlacedTiles } from '../../model/grid'
-import { exportSceneZip } from '../../export/exportZip'
+import { countObjects, countPlacedTiles } from '../../model/grid'
+import { exportTiledZip } from '../../export/exportZip'
 import { useEditor } from '../../state/editor'
 
 interface ExportDialogProps {
   onClose: () => void
 }
 
-/** "Export scene" pop-up: download the scene as a single ZIP file, with
- *  all layers stacked in tab order. */
+/** "Export scene" pop-up: download the scene as a Tiled JSON map in a
+ *  single ZIP file, ready to load in Phaser. */
 export function ExportDialog({ onClose }: ExportDialogProps) {
   const { state } = useEditor()
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState('')
+  const tileLayers = state.layers.filter((l) => l.kind === 'tile').length
+  const objectLayers = state.layers.filter((l) => l.kind === 'object').length
 
   async function handleExport(): Promise<void> {
     setExporting(true)
     setError('')
     try {
-      await exportSceneZip(state)
+      await exportTiledZip(state)
       onClose()
     } catch {
       setError('Export failed — the ZIP could not be built. Try again.')
@@ -43,8 +45,8 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
       >
         <h2 id="exportTitle">Export scene</h2>
         <p id="exportDesc" className="modal-sub">
-          Download the scene you have built as a single ZIP file, with all
-          layers stacked in tab order.
+          Download the scene as a Tiled JSON map in a single ZIP file, ready
+          to load in Phaser.
         </p>
         <dl className="props-list">
           <div className="props-row">
@@ -60,21 +62,35 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
             <dd id="exportLayers">
               {state.layers.length}{' '}
               {state.layers.length === 1 ? 'layer' : 'layers'}
+              <span className="props-sub">
+                {' '}
+                · {tileLayers} tile, {objectLayers} object
+              </span>
             </dd>
           </div>
           <div className="props-row">
             <dt>Tiles placed</dt>
             <dd id="exportPlaced">{countPlacedTiles(state.layers)}</dd>
           </div>
+          <div className="props-row">
+            <dt>Objects</dt>
+            <dd id="exportObjects">{countObjects(state.layers)}</dd>
+          </div>
         </dl>
         <div className="field">
           <label>Inside the ZIP</label>
           <p className="help-body" style={{ margin: 0 }}>
-            <strong>scene.json</strong> — the map data: grid size, tilesets,
-            and every layer&apos;s tiles, ready to load in a game.
+            <strong>map.json</strong> — the Tiled JSON map: grid size,
+            tilesets, tile layers and object layers with their attributes.
             <br />
             <strong>tilesets/</strong> — the tileset image files used by the
             scene, under their original file names.
+          </p>
+          <p className="help-body" style={{ margin: '6px 0 0' }}>
+            In Phaser, load the map with{' '}
+            <code>load.tilemapTiledJSON</code>, load each tileset image with{' '}
+            <code>load.image</code>, then attach it with{' '}
+            <code>map.addTilesetImage</code>.
           </p>
         </div>
         <p id="exportError" className="form-error" role="alert">

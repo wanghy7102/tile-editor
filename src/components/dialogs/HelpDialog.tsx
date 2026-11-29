@@ -53,13 +53,20 @@ export function LayerHelpBody() {
       </p>
       <p>
         Click a layer tab to make it active, click <strong>+</strong> to add a
-        layer, double-click a tab to rename it, or right-click a tab to rename
-        or remove it.
+        layer — a tile layer or an object layer — double-click a tab to rename
+        it, or right-click a tab to rename or remove it.
       </p>
       <p>
         Click the <strong>eye icon</strong> on a layer tab to hide or show
         that layer. Hidden layers stay in the scene and in exports — they just
         aren&apos;t drawn on the canvas.
+      </p>
+      <p>
+        <strong>Object layers</strong> (marked with a dot) hold interactive
+        things — doors, chests, keys — instead of tiles. Drag a tile onto an
+        object layer to place an object with that tile&apos;s picture, then
+        click the object to set its type and attributes. Objects are exported
+        in the Tiled JSON map, ready for Phaser.
       </p>
     </>
   )

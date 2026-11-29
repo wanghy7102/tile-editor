@@ -1,4 +1,4 @@
-import { anyLayerCellAt, countPlacedTiles } from '../../model/grid'
+import { anyLayerCellAt, countObjects, countPlacedTiles, objectAt } from '../../model/grid'
 import { useEditor } from '../../state/editor'
 import type { TilePos } from '../../model/types'
 
@@ -71,12 +71,18 @@ export function PropertiesDialog({ cell, onClose }: PropertiesDialogProps) {
             </dd>
           </div>
           <div className="props-row">
+            <dt>Objects</dt>
+            <dd id="propObjects">{countObjects(state.layers)}</dd>
+          </div>
+          <div className="props-row">
             <dt>Layers</dt>
             <dd id="propLayers">
               {state.layers.length}
               <span className="props-sub">
                 {' '}
-                · active: {activeLayer ? activeLayer.name : '—'}
+                · {state.layers.filter((l) => l.kind === 'tile').length} tile,{' '}
+                {state.layers.filter((l) => l.kind === 'object').length}{' '}
+                object · active: {activeLayer ? activeLayer.name : '—'}
               </span>
             </dd>
           </div>
@@ -91,7 +97,9 @@ export function PropertiesDialog({ cell, onClose }: PropertiesDialogProps) {
                 Column {cell.col + 1}, row {cell.row + 1}
                 {anyLayerCellAt(state.layers, cell.col, cell.row)
                   ? ' · has a tile'
-                  : ' · empty'}
+                  : objectAt(state.layers, cell.col, cell.row)
+                    ? ` · has an object (${objectAt(state.layers, cell.col, cell.row)?.object.type || 'no type'})`
+                    : ' · empty'}
               </dd>
             </div>
           )}

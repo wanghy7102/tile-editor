@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { sceneCellAt } from './canvas/drawing'
-import { findTileset, sceneHasTiles } from './model/grid'
+import { findTileset, sceneHasContent } from './model/grid'
 import type { SelectedTile, TilePos } from './model/types'
 import { EditorProvider, useEditor, type EditorState } from './state/editor'
 import { loadTilesetFile } from './state/tilesetLoader'
-import { loadSceneZip } from './import/loadSceneZip'
+import { loadTiledZip } from './import/loadSceneZip'
 import { TopBar } from './components/TopBar'
 import { LayersPane } from './components/LayersPane'
 import { TilesetPane } from './components/TilesetPane'
@@ -12,6 +12,7 @@ import { ContextMenu, type ContextMenuItem } from './components/ContextMenu'
 import { DragGhost } from './components/DragGhost'
 import { AddTilesetDialog } from './components/dialogs/AddTilesetDialog'
 import { PropertiesDialog } from './components/dialogs/PropertiesDialog'
+import { ObjectDialog } from './components/dialogs/ObjectDialog'
 import {
   HelpDialog,
   LayerHelpBody,
@@ -28,6 +29,7 @@ type DialogState =
   | { kind: 'addTileset' }
   | { kind: 'newScene' }
   | { kind: 'properties'; cell: TilePos | null }
+  | { kind: 'objectProperties'; layerId: number; objectId: number }
   | { kind: 'layerHelp' }
   | { kind: 'tilesetHelp' }
   | { kind: 'removeLayer'; layerId: number }
@@ -40,6 +42,7 @@ type DialogState =
 
 type ContextMenuState =
   | { kind: 'scene'; x: number; y: number; cell: TilePos | null }
+  | { kind: 'addLayer'; x: number; y: number }
   | { kind: 'layer'; x: number; y: number; layerId: number }
   | { kind: 'tileset'; x: number; y: number; tilesetId: number }
   | null
@@ -71,7 +74,11 @@ function Editor() {
 
   /** Close the open dialog, returning focus where the original put it. */
   function closeDialog(): void {
-    if (dialog?.kind === 'properties' || dialog?.kind === 'removeLayer') {
+    if (
+      dialog?.kind === 'properties' ||
+      dialog?.kind === 'objectProperties' ||
+      dialog?.kind === 'removeLayer'
+    ) {
       setDialog(null)
       focusById('sceneCanvas')
     } else if (dialog?.kind === 'layerHelp') {
@@ -137,9 +144,9 @@ function Editor() {
     const file = e.currentTarget.files?.[0]
     e.currentTarget.value = ''
     if (!file) return
-    loadSceneZip(file)
+    loadTiledZip(file)
       .then((imported) => {
-        if (state.tilesets.length > 0 || sceneHasTiles(state.layers)) {
+        if (state.tilesets.length > 0 || sceneHasContent(state.layers)) {
           setDialog({ kind: 'confirmImport', imported })
         } else {
           applyImportedScene(imported)
@@ -175,7 +182,7 @@ function Editor() {
   /** Create the scene, asking first when the current one has work in it:
    *  a new scene discards its tilesets and every tile placed on it. */
   function handleNewSceneCreate(params: NewSceneParams): void {
-    if (state.tilesets.length > 0 || sceneHasTiles(state.layers)) {
+    if (state.tilesets.length > 0 || sceneHasContent(state.layers)) {
       setDialog({ kind: 'confirmNewScene', params })
       return
     }
@@ -230,12 +237,24 @@ function Editor() {
       const tile = dragTile
       endDrag()
       if (cell) {
-        dispatch({
-          type: 'PLACE_TILE',
-          col: cell.col,
-          row: cell.row,
-          tile,
-        })
+        const layer = state.layers.find(
+          (l) => l.id === state.activeLayerId,
+        )
+        if (layer?.kind === 'object') {
+          dispatch({
+            type: 'PLACE_OBJECT',
+            col: cell.col,
+            row: cell.row,
+            tile,
+          })
+        } else {
+          dispatch({
+            type: 'PLACE_TILE',
+            col: cell.col,
+            row: cell.row,
+            tile,
+          })
+        }
       }
     }
     document.addEventListener('pointermove', onMove)
@@ -245,7 +264,7 @@ function Editor() {
       document.removeEventListener('pointerup', onUp)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dragTile, state.sceneTileW, state.sceneTileH, state.sceneCols, state.sceneRows])
+  }, [dragTile, state.layers, state.activeLayerId, state.sceneTileW, state.sceneTileH, state.sceneCols, state.sceneRows])
 
   /* Clicking outside a menu closes it (except a click on the scene canvas
    *  while the scene menu is open — the canvas hides it itself). */
@@ -351,7 +370,7 @@ function Editor() {
       {
         label: 'Clear',
         danger: true,
-        disabled: !sceneHasTiles(state.layers),
+        disabled: !sceneHasContent(state.layers),
         onClick: () => {
           dispatch({ type: 'CLEAR_SCENE' })
           setContextMenu(null)
@@ -399,6 +418,27 @@ function Editor() {
         onClick: () => {
           setContextMenu(null)
           setDialog({ kind: 'removeTileset', tilesetId })
+        },
+      },
+    ]
+  } else if (contextMenu?.kind === 'addLayer') {
+    menuId = 'addLayerMenu'
+    menuLabel = 'Add layer'
+    menuItems = [
+      {
+        label: 'Tile layer',
+        onClick: () => {
+          dispatch({ type: 'ADD_LAYER', kind: 'tile' })
+          setContextMenu(null)
+          focusById('sceneCanvas')
+        },
+      },
+      {
+        label: 'Object layer',
+        onClick: () => {
+          dispatch({ type: 'ADD_LAYER', kind: 'object' })
+          setContextMenu(null)
+          focusById('sceneCanvas')
         },
       },
     ]
@@ -460,6 +500,12 @@ function Editor() {
               setContextMenu({ kind: 'layer', x, y, layerId })
             }
             onLayerHelpClick={() => setDialog({ kind: 'layerHelp' })}
+            onAddLayerClick={(x, y) =>
+              setContextMenu({ kind: 'addLayer', x, y })
+            }
+            onObjectClick={(layerId, objectId) =>
+              setDialog({ kind: 'objectProperties', layerId, objectId })
+            }
           />
         </section>
 
@@ -504,7 +550,7 @@ function Editor() {
           titleId="confirmNewSceneTitle"
           descId="confirmNewSceneDesc"
           title="Start a new scene?"
-          description="This will discard the current scene — its tilesets and all tiles placed on every layer. This cannot be undone."
+          description="This will discard the current scene — its tilesets and all tiles and objects placed on every layer. This cannot be undone."
           confirmLabel="Start new scene"
           cancelBtnId="confirmNewSceneCancelBtn"
           confirmBtnId="confirmNewSceneConfirmBtn"
@@ -519,7 +565,7 @@ function Editor() {
           titleId="confirmImportTitle"
           descId="confirmImportDesc"
           title="Open this scene?"
-          description={`Open \u201C${dialog.imported.sceneName}\u201D? This will discard the current scene — its tilesets and all tiles placed on every layer. This cannot be undone.`}
+          description={`Open \u201C${dialog.imported.sceneName}\u201D? This will discard the current scene — its tilesets and all tiles and objects placed on every layer. This cannot be undone.`}
           confirmLabel="Open scene"
           cancelBtnId="confirmImportCancelBtn"
           confirmBtnId="confirmImportConfirmBtn"
@@ -537,8 +583,8 @@ function Editor() {
         >
           <p>{dialog.message}</p>
           <p>
-            Import needs a scene ZIP — the file this editor&apos;s Export
-            downloads (scene.json plus its tileset images).
+            Import needs a map ZIP — the file this editor&apos;s Export
+            downloads (map.json, a Tiled JSON map, plus its tileset images).
           </p>
         </HelpDialog>
       )}
@@ -558,6 +604,15 @@ function Editor() {
 
       {dialog?.kind === 'properties' && (
         <PropertiesDialog cell={dialog.cell} onClose={closeDialog} />
+      )}
+
+      {dialog?.kind === 'objectProperties' && (
+        <ObjectDialog
+          key={`${dialog.layerId}:${dialog.objectId}`}
+          layerId={dialog.layerId}
+          objectId={dialog.objectId}
+          onClose={closeDialog}
+        />
       )}
 
       {dialog?.kind === 'layerHelp' && (
@@ -588,7 +643,7 @@ function Editor() {
           titleId="removeLayerTitle"
           descId="removeLayerDesc"
           title="Remove layer?"
-          description={`Remove \u201C${removeLayer.name}\u201D? This will delete the layer and all tiles placed on it. This cannot be undone.`}
+          description={`Remove \u201C${removeLayer.name}\u201D? This will delete the layer and everything placed on it. This cannot be undone.`}
           confirmLabel="Remove"
           cancelBtnId="removeLayerCancelBtn"
           confirmBtnId="removeLayerConfirmBtn"
@@ -606,7 +661,7 @@ function Editor() {
           titleId="removeTilesetTitle"
           descId="removeTilesetDesc"
           title="Remove tileset?"
-          description={`Remove \u201C${removeTileset.name}\u201D? Tiles placed from it will be cleared from the scene, on every layer. This cannot be undone.`}
+          description={`Remove \u201C${removeTileset.name}\u201D? Tiles and objects placed from it will be cleared from the scene, on every layer. This cannot be undone.`}
           confirmLabel="Remove"
           cancelBtnId="removeTilesetCancelBtn"
           confirmBtnId="removeTilesetConfirmBtn"

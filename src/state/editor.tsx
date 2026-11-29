@@ -7,7 +7,15 @@ import {
 } from 'react'
 import { DEFAULT_TILE_SIZE, SCENE_COLS, SCENE_ROWS } from '../model/constants'
 import { makeEmptyGrid } from '../model/grid'
-import type { Layer, PlacedTile, SelectedTile, Tileset } from '../model/types'
+import type {
+  Layer,
+  ObjectLayer,
+  PlacedObject,
+  PlacedTile,
+  SelectedTile,
+  TileLayer,
+  Tileset,
+} from '../model/types'
 
 export interface EditorState {
   tilesets: Tileset[]
@@ -24,16 +32,19 @@ export interface EditorState {
   lastTileW: number
   lastTileH: number
   selected: SelectedTile | null
+  /** The object whose properties dialog is open (or highlighted). */
+  selectedObject: { layerId: number; objectId: number } | null
   nextTilesetId: number
   nextLayerId: number
   nextLayerNum: number
+  nextObjectId: number
 }
 
 export type EditorAction =
   | { type: 'ADD_TILESET'; tileset: Tileset }
   | { type: 'SET_ACTIVE_TILESET'; id: number }
   | { type: 'REMOVE_TILESET'; id: number }
-  | { type: 'ADD_LAYER' }
+  | { type: 'ADD_LAYER'; kind: 'tile' | 'object' }
   | { type: 'SET_ACTIVE_LAYER'; id: number }
   | { type: 'SET_SCENE_NAME'; name: string }
   | {
@@ -50,19 +61,40 @@ export type EditorAction =
   | { type: 'REMOVE_LAYER'; id: number }
   | { type: 'SELECT_TILE'; tile: SelectedTile | null }
   | { type: 'PLACE_TILE'; col: number; row: number; tile: PlacedTile }
+  | {
+      type: 'PLACE_OBJECT'
+      col: number
+      row: number
+      tile: PlacedTile
+    }
+  | {
+      type: 'UPDATE_OBJECT'
+      layerId: number
+      objectId: number
+      patch: Partial<Pick<PlacedObject, 'type' | 'properties'>>
+    }
+  | { type: 'REMOVE_OBJECT'; layerId: number; objectId: number }
+  | {
+      type: 'SELECT_OBJECT'
+      selection: { layerId: number; objectId: number } | null
+    }
   | { type: 'CLEAR_SCENE' }
 
-function createLayer(
+function createTileLayer(
   id: number,
   name: string,
   cols: number,
   rows: number,
-): Layer {
-  return { id, name, visible: true, grid: makeEmptyGrid(cols, rows) }
+): TileLayer {
+  return { id, name, visible: true, kind: 'tile', grid: makeEmptyGrid(cols, rows) }
+}
+
+function createObjectLayer(id: number, name: string): ObjectLayer {
+  return { id, name, visible: true, kind: 'object', objects: [] }
 }
 
 export function initialState(): EditorState {
-  const first = createLayer(1, 'Layer 1', SCENE_COLS, SCENE_ROWS)
+  const first = createTileLayer(1, 'Layer 1', SCENE_COLS, SCENE_ROWS)
   return {
     tilesets: [],
     activeTilesetId: null,
@@ -76,9 +108,11 @@ export function initialState(): EditorState {
     lastTileW: DEFAULT_TILE_SIZE,
     lastTileH: DEFAULT_TILE_SIZE,
     selected: null,
+    selectedObject: null,
     nextTilesetId: 1,
     nextLayerId: 2,
     nextLayerNum: 2,
+    nextObjectId: 1,
   }
 }
 
@@ -94,10 +128,14 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       // The first tileset sets the scene tile size and clears the scene,
       // matching the original single-file behaviour.
       const layers = isFirst
-        ? state.layers.map((layer) => ({
-          ...layer,
-          grid: makeEmptyGrid(state.sceneCols, state.sceneRows),
-        }))
+        ? state.layers.map((layer) =>
+            layer.kind === 'tile'
+              ? {
+                  ...layer,
+                  grid: makeEmptyGrid(state.sceneCols, state.sceneRows),
+                }
+              : { ...layer, objects: [] },
+          )
         : state.layers
       return {
         ...state,
@@ -119,34 +157,60 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const idx = state.tilesets.findIndex((ts) => ts.id === action.id)
       if (idx < 0) return state
       const tilesets = state.tilesets.filter((ts) => ts.id !== action.id)
-      // Clear any scene tiles that came from this tileset, on every layer.
-      const layers = state.layers.map((layer) => ({
-        ...layer,
-        grid: layer.grid.map((row) =>
-          row.map((cell) =>
-            cell && cell.tilesetId === action.id ? null : cell,
+      // Clear any scene tiles that came from this tileset, on every
+      // tile layer, and drop any objects that used its picture.
+      const layers = state.layers.map((layer) => {
+        if (layer.kind === 'tile') {
+          return {
+            ...layer,
+            grid: layer.grid.map((row) =>
+              row.map((cell) =>
+                cell && cell.tilesetId === action.id ? null : cell,
+              ),
+            ),
+          }
+        }
+        return {
+          ...layer,
+          objects: layer.objects.filter(
+            (obj) => obj.tilesetId !== action.id,
           ),
-        ),
-      }))
+        }
+      })
       const selected =
         state.selected && state.selected.tilesetId === action.id
           ? null
           : state.selected
+      const selectedObject = (() => {
+        if (!state.selectedObject) return null
+        const layer = layers.find(
+          (l) => l.id === state.selectedObject?.layerId,
+        )
+        if (!layer || layer.kind !== 'object') return null
+        return layer.objects.some(
+          (obj) => obj.id === state.selectedObject?.objectId,
+        )
+          ? state.selectedObject
+          : null
+      })()
       const activeTilesetId =
         state.activeTilesetId === action.id
           ? tilesets.length > 0
             ? tilesets[Math.min(idx, tilesets.length - 1)].id
             : null
           : state.activeTilesetId
-      return { ...state, tilesets, layers, selected, activeTilesetId }
+      return { ...state, tilesets, layers, selected, selectedObject, activeTilesetId }
     }
     case 'ADD_LAYER': {
-      const layer = createLayer(
-        state.nextLayerId,
-        'Layer ' + state.nextLayerNum,
-        state.sceneCols,
-        state.sceneRows,
-      )
+      const layer =
+        action.kind === 'object'
+          ? createObjectLayer(state.nextLayerId, 'Objects ' + state.nextLayerNum)
+          : createTileLayer(
+              state.nextLayerId,
+              'Layer ' + state.nextLayerNum,
+              state.sceneCols,
+              state.sceneRows,
+            )
       return {
         ...state,
         layers: [...state.layers, layer],
@@ -164,7 +228,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     }
     case 'NEW_SCENE': {
       // A fresh, empty scene: one empty layer, no tilesets, ids reset.
-      const first = createLayer(1, 'Layer 1', action.cols, action.rows)
+      const first = createTileLayer(1, 'Layer 1', action.cols, action.rows)
       return {
         tilesets: [],
         activeTilesetId: null,
@@ -178,9 +242,11 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         lastTileW: action.tileW,
         lastTileH: action.tileH,
         selected: null,
+        selectedObject: null,
         nextTilesetId: 1,
         nextLayerId: 2,
         nextLayerNum: 2,
+        nextObjectId: 1,
       }
     }
     case 'IMPORT_SCENE': {
@@ -214,14 +280,18 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         state.activeLayerId === action.id
           ? layers[Math.min(idx, layers.length - 1)].id
           : state.activeLayerId
-      return { ...state, layers, activeLayerId }
+      const selectedObject =
+        state.selectedObject?.layerId === action.id
+          ? null
+          : state.selectedObject
+      return { ...state, layers, activeLayerId, selectedObject }
     }
     case 'SELECT_TILE': {
       return { ...state, selected: action.tile }
     }
     case 'PLACE_TILE': {
       const layer = activeLayer(state)
-      if (!layer) return state
+      if (!layer || layer.kind !== 'tile') return state
       const grid = layer.grid.map((row, r) =>
         r === action.row
           ? row.map((cell, c) =>
@@ -236,13 +306,90 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         ),
       }
     }
+    case 'PLACE_OBJECT': {
+      const layer = activeLayer(state)
+      if (!layer || layer.kind !== 'object') return state
+      // One object per cell on this layer: placing on an occupied cell
+      // replaces the object there.
+      const object: PlacedObject = {
+        id: state.nextObjectId,
+        type: '',
+        col: action.col,
+        row: action.row,
+        tilesetId: action.tile.tilesetId,
+        tileCol: action.tile.col,
+        tileRow: action.tile.row,
+        properties: {},
+      }
+      const objects = [
+        ...layer.objects.filter(
+          (obj) => !(obj.col === action.col && obj.row === action.row),
+        ),
+        object,
+      ]
+      return {
+        ...state,
+        layers: state.layers.map((l) =>
+          l.id === layer.id ? { ...l, objects } : l,
+        ),
+        selectedObject: { layerId: layer.id, objectId: object.id },
+        nextObjectId: state.nextObjectId + 1,
+      }
+    }
+    case 'UPDATE_OBJECT': {
+      return {
+        ...state,
+        layers: state.layers.map((layer) => {
+          if (layer.id !== action.layerId || layer.kind !== 'object') {
+            return layer
+          }
+          return {
+            ...layer,
+            objects: layer.objects.map((obj) =>
+              obj.id === action.objectId
+                ? { ...obj, ...action.patch }
+                : obj,
+            ),
+          }
+        }),
+      }
+    }
+    case 'REMOVE_OBJECT': {
+      return {
+        ...state,
+        layers: state.layers.map((layer) => {
+          if (layer.id !== action.layerId || layer.kind !== 'object') {
+            return layer
+          }
+          return {
+            ...layer,
+            objects: layer.objects.filter(
+              (obj) => obj.id !== action.objectId,
+            ),
+          }
+        }),
+        selectedObject:
+          state.selectedObject?.layerId === action.layerId &&
+          state.selectedObject?.objectId === action.objectId
+            ? null
+            : state.selectedObject,
+      }
+    }
+    case 'SELECT_OBJECT': {
+      return { ...state, selectedObject: action.selection }
+    }
     case 'CLEAR_SCENE': {
       return {
         ...state,
-        layers: state.layers.map((layer) => ({
-          ...layer,
-          grid: makeEmptyGrid(state.sceneCols, state.sceneRows),
-        })),
+        layers: state.layers.map((layer) =>
+          layer.kind === 'tile'
+            ? {
+                ...layer,
+                grid: makeEmptyGrid(state.sceneCols, state.sceneRows),
+              }
+            : { ...layer, objects: [] },
+        ),
+        selectedObject: null,
       }
     }
     default:

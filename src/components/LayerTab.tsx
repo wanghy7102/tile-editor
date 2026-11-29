@@ -165,13 +165,18 @@ export function LayerTab({
 
   return (
     <div
-      className={'layer-tab' + (isVisible ? '' : ' layer-hidden')}
+      className={
+        'layer-tab' +
+        (isVisible ? '' : ' layer-hidden') +
+        (layer.kind === 'object' ? ' layer-object' : '')
+      }
       role="tab"
       tabIndex={0}
       data-layer-id={layer.id}
       aria-selected={isActive}
       aria-label={
         layer.name +
+        (layer.kind === 'object' ? ' (object layer)' : '') +
         (isActive ? ' (active layer)' : '') +
         (isVisible ? '' : ' (hidden)') +
         ' — double-click to rename, right-click for options'
@@ -196,6 +201,15 @@ export function LayerTab({
         onContextMenu(e.clientX, e.clientY)
       }}
     >
+      {layer.kind === 'object' && (
+        <span
+          className="layer-kind-dot"
+          aria-hidden="true"
+          title="Object layer"
+        >
+          ●
+        </span>
+      )}
       <span className="layer-tab-name">{layer.name}</span>
       <button
         type="button"

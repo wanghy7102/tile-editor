@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { drawScene, sceneCellAt } from '../canvas/drawing'
+import { objectAtLayer } from '../model/grid'
 import { useEditor } from '../state/editor'
 import type { TilePos } from '../model/types'
 
@@ -9,15 +10,21 @@ interface SceneCanvasProps {
   hoverCell: TilePos | null
   onHideMenus: () => void
   onContextMenu: (x: number, y: number, cell: TilePos | null) => void
+  /** An object was clicked: open its properties dialog. */
+  onObjectClick: (layerId: number, objectId: number) => void
 }
 
-/** The scene canvas: paints the selected tile on click/drag, and accepts
- *  tiles dragged from a tileset. Right-click opens the scene menu. */
+/** The scene canvas. On a tile layer it paints the selected tile on
+ *  click/drag and accepts tiles dragged from a tileset. On an object
+ *  layer, clicking an object selects it and opens its properties;
+ *  clicking an empty cell with a tile selected places an object there.
+ *  Right-click opens the scene menu; Delete removes the selected object. */
 export function SceneCanvas({
   canvasRef,
   hoverCell,
   onHideMenus,
   onContextMenu,
+  onObjectClick,
 }: SceneCanvasProps) {
   const { state, dispatch } = useEditor()
   const paintingRef = useRef(false)
@@ -37,6 +44,7 @@ export function SceneCanvas({
       sceneTileW: state.sceneTileW,
       sceneTileH: state.sceneTileH,
       hover: hoverCell,
+      selectedObject: state.selectedObject,
     })
   }, [
     canvasRef,
@@ -46,6 +54,7 @@ export function SceneCanvas({
     state.sceneTileH,
     state.sceneCols,
     state.sceneRows,
+    state.selectedObject,
     hoverCell,
   ])
 
@@ -58,17 +67,23 @@ export function SceneCanvas({
     return () => document.removeEventListener('pointerup', onUp)
   }, [])
 
+  function cellAt(e: { clientX: number; clientY: number }): TilePos | null {
+    const canvas = canvasRef.current
+    if (!canvas) return null
+    return sceneCellAt(
+      canvas,
+      e,
+      state.sceneTileW,
+      state.sceneTileH,
+      state.sceneCols,
+      state.sceneRows,
+    )
+  }
+
   function paintAt(e: React.PointerEvent<HTMLCanvasElement>): void {
     const canvas = canvasRef.current
     if (!canvas || !state.selected) return
-    const cell = sceneCellAt(
-          canvas,
-          e,
-          state.sceneTileW,
-          state.sceneTileH,
-          state.sceneCols,
-          state.sceneRows,
-        )
+    const cell = cellAt(e)
     if (!cell) return
     dispatch({
       type: 'PLACE_TILE',
@@ -76,6 +91,42 @@ export function SceneCanvas({
       row: cell.row,
       tile: state.selected,
     })
+  }
+
+  function handlePointerDown(e: React.PointerEvent<HTMLCanvasElement>): void {
+    if (e.button === 2) return
+    onHideMenus()
+    const layer = state.layers.find(
+      (l) => l.id === state.activeLayerId,
+    )
+    if (!layer) return
+    if (layer.kind === 'object') {
+      const cell = cellAt(e)
+      if (!cell) return
+      const object = objectAtLayer(layer, cell.col, cell.row)
+      if (object) {
+        dispatch({
+          type: 'SELECT_OBJECT',
+          selection: { layerId: layer.id, objectId: object.id },
+        })
+        onObjectClick(layer.id, object.id)
+        return
+      }
+      if (state.selected) {
+        dispatch({
+          type: 'PLACE_OBJECT',
+          col: cell.col,
+          row: cell.row,
+          tile: state.selected,
+        })
+        return
+      }
+      dispatch({ type: 'SELECT_OBJECT', selection: null })
+      return
+    }
+    if (!state.selected) return
+    paintingRef.current = true
+    paintAt(e)
   }
 
   return (
@@ -86,30 +137,27 @@ export function SceneCanvas({
       height={state.sceneRows * state.sceneTileH}
       tabIndex={0}
       aria-label="Scene canvas — drop tiles here to build your scene on the active layer. Right-click for clear and properties options."
-      onPointerDown={(e) => {
-        if (e.button === 2) return
-        onHideMenus()
-        if (!state.selected) return
-        paintingRef.current = true
-        paintAt(e)
-      }}
+      onPointerDown={handlePointerDown}
       onPointerMove={(e) => {
         if (paintingRef.current) paintAt(e)
+      }}
+      onKeyDown={(e) => {
+        if (
+          (e.key === 'Delete' || e.key === 'Backspace') &&
+          state.selectedObject
+        ) {
+          e.preventDefault()
+          dispatch({
+            type: 'REMOVE_OBJECT',
+            layerId: state.selectedObject.layerId,
+            objectId: state.selectedObject.objectId,
+          })
+        }
       }}
       onContextMenu={(e) => {
         e.preventDefault()
         onHideMenus()
-        const canvas = canvasRef.current
-        const cell = canvas
-          ? sceneCellAt(
-          canvas,
-          e,
-          state.sceneTileW,
-          state.sceneTileH,
-          state.sceneCols,
-          state.sceneRows,
-        )
-          : null
+        const cell = cellAt(e)
         // Show the menu even if the click is just outside a cell, anchored to the scene.
         onContextMenu(e.clientX, e.clientY, cell)
       }}

@@ -13,13 +13,43 @@ export type Cell = PlacedTile | null
 
 export type Grid = Cell[][]
 
-export interface Layer {
+/** An interactive object placed on the scene: a type, a grid position,
+ *  the tile used for its picture, and its own attributes. Unlike a tile,
+ *  whose attributes belong to its type, an object's attributes belong to
+ *  this one instance — so one door can be locked and need the red key
+ *  while another door is open. */
+export interface PlacedObject {
+  id: number
+  type: string
+  col: number
+  row: number
+  tilesetId: number
+  tileCol: number
+  tileRow: number
+  properties: Record<string, string | number | boolean>
+}
+
+export type ObjectProperties = PlacedObject['properties']
+
+export interface TileLayer {
   id: number
   name: string
   /** false = hidden with the eye icon; hidden layers keep their tiles. */
   visible: boolean
+  kind: 'tile'
   grid: Grid
 }
+
+export interface ObjectLayer {
+  id: number
+  name: string
+  /** false = hidden with the eye icon; hidden layers keep their objects. */
+  visible: boolean
+  kind: 'object'
+  objects: PlacedObject[]
+}
+
+export type Layer = TileLayer | ObjectLayer
 
 export interface Tileset {
   id: number
@@ -40,45 +70,4 @@ export interface Tileset {
 export interface TilePos {
   col: number
   row: number
-}
-
-/* ---- scene.json (export format) ---- */
-
-export interface SceneJsonTileset {
-  index: number
-  name: string
-  file: string
-  tileWidth: number
-  tileHeight: number
-  columns: number
-  rows: number
-  imageWidth: number
-  imageHeight: number
-}
-
-export interface SceneJsonCell {
-  tileset: number
-  col: number
-  row: number
-}
-
-export interface SceneJsonLayer {
-  name: string
-  visible: boolean
-  tiles: (SceneJsonCell | null)[][]
-}
-
-export interface SceneJson {
-  format: 'tile-editor-scene'
-  version: 1
-  exportedAt: string
-  name: string
-  grid: {
-    columns: number
-    rows: number
-    tileWidth: number
-    tileHeight: number
-  }
-  tilesets: SceneJsonTileset[]
-  layers: SceneJsonLayer[]
 }

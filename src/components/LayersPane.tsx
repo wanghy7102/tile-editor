@@ -16,6 +16,10 @@ interface LayersPaneProps {
   onSceneContextMenu: (x: number, y: number, cell: TilePos | null) => void
   onLayerContextMenu: (x: number, y: number, layerId: number) => void
   onLayerHelpClick: () => void
+  /** The + button was clicked: show the add-layer menu at this spot. */
+  onAddLayerClick: (x: number, y: number) => void
+  /** An object was clicked: open its properties dialog. */
+  onObjectClick: (layerId: number, objectId: number) => void
 }
 
 /** The layer pane: one bordered card holding the layer tab strip on
@@ -31,6 +35,8 @@ export function LayersPane({
   onSceneContextMenu,
   onLayerContextMenu,
   onLayerHelpClick,
+  onAddLayerClick,
+  onObjectClick,
 }: LayersPaneProps) {
   const { state, dispatch } = useEditor()
 
@@ -57,7 +63,11 @@ export function LayersPane({
           type="button"
           aria-label="Add layer"
           title="Add layer"
-          onClick={() => dispatch({ type: 'ADD_LAYER' })}
+          aria-haspopup="menu"
+          onClick={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect()
+            onAddLayerClick(rect.left, rect.bottom + 4)
+          }}
         >
           +
         </button>
@@ -84,6 +94,7 @@ export function LayersPane({
             hoverCell={hoverCell}
             onHideMenus={onHideMenus}
             onContextMenu={onSceneContextMenu}
+            onObjectClick={onObjectClick}
           />
         </div>
       </div>

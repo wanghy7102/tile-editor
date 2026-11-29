@@ -125,6 +125,7 @@
   .scene-pane-body .canvas-shell{background:transparent;border:none;border-radius:0;box-shadow:none;padding:0;width:auto;flex-shrink:0}
   .layer-tab{appearance:none;font:inherit;font-size:13.5px;font-weight:700;line-height:1;padding:10px 14px;border:1px solid var(--line);border-bottom:none;border-radius:9px 9px 0 0;background:transparent;color:var(--ink-soft);cursor:pointer;display:inline-flex;align-items:center;gap:7px;max-width:200px}
   .layer-tab .layer-tab-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .layer-tab .layer-kind-dot{color:var(--accent);font-size:10px;line-height:1;flex-shrink:0}
   .layer-tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   .layer-tab.layer-hidden{color:var(--ink-soft)}
   .layer-tab.layer-hidden .layer-tab-name{opacity:.55}

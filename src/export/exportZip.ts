@@ -1,6 +1,6 @@
 import JSZip from 'jszip'
 import { tilesetZipNames } from '../model/grid'
-import { buildSceneData } from '../model/sceneData'
+import { buildTiledMap } from '../model/sceneData'
 import type { EditorState } from '../state/editor'
 import { tilesetToBytes } from './tilesetBytes'
 
@@ -17,13 +17,15 @@ function downloadBlob(blob: Blob, filename: string): void {
   }, 4000)
 }
 
-/** Build and download scene.zip: scene.json plus the original tileset
- *  image files under tilesets/. No scene.png is included — the JSON plus
- *  the tileset images are the map. */
-export async function exportSceneZip(state: EditorState): Promise<void> {
+/** Build and download map.zip: map.json (a Tiled JSON map — tile layers
+ *  as gid arrays, object layers as object groups) plus the original
+ *  tileset image files under tilesets/. Phaser loads map.json with
+ *  load.tilemapTiledJSON. No scene.png is included — the JSON plus the
+ *  tileset images are the map. */
+export async function exportTiledZip(state: EditorState): Promise<void> {
   const zip = new JSZip()
   const zipNames = tilesetZipNames(state.tilesets)
-  const json = buildSceneData(
+  const json = buildTiledMap(
     {
       name: state.sceneName,
       tilesets: state.tilesets,
@@ -35,7 +37,7 @@ export async function exportSceneZip(state: EditorState): Promise<void> {
     },
     zipNames,
   )
-  zip.file('scene.json', JSON.stringify(json, null, 2))
+  zip.file('map.json', JSON.stringify(json, null, 2))
   const bytes = await Promise.all(
     state.tilesets.map((ts) => tilesetToBytes(ts)),
   )
@@ -43,5 +45,5 @@ export async function exportSceneZip(state: EditorState): Promise<void> {
     zip.file(name, bytes[i])
   })
   const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' })
-  downloadBlob(blob, 'scene.zip')
+  downloadBlob(blob, 'map.zip')
 }
