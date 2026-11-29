@@ -97,7 +97,7 @@
   .props-row dd .props-sub{font-weight:400;color:var(--ink-soft);font-size:12.5px}
 
   .workspace{flex:1;background:var(--stage);padding:20px 18px 28px;display:flex;gap:18px;align-items:stretch;overflow:auto}
-  .scene-panel{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:stretch}
+  .scene-panel{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:stretch}
   .side-panel{flex:0 0 384px;min-height:0;max-width:100%;width:384px;display:flex;flex-direction:column}
   @media (max-width:900px){
     .workspace{flex-direction:column}
