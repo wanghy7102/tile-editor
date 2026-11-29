@@ -121,9 +121,6 @@
   .scene-pane-body::-webkit-scrollbar-corner{background:var(--stage)}
   .scene-pane-body .canvas-shell{background:transparent;border:none;border-radius:0;box-shadow:none;padding:0;width:auto;flex-shrink:0}
   .layer-tab{appearance:none;font:inherit;font-size:13.5px;font-weight:700;line-height:1;padding:10px 14px;border:1px solid var(--line);border-bottom:none;border-radius:9px 9px 0 0;background:transparent;color:var(--ink-soft);cursor:pointer;display:inline-flex;align-items:center;gap:7px;max-width:200px}
-  /* A tab-shaped label (not a clickable tab): the pane name at the
-     head of the tab strip, in ink rather than the muted tab colour. */
-  .pane-label-tab{cursor:default;color:var(--ink)}
   .layer-tab .layer-tab-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .layer-tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   .layer-tab.layer-hidden{color:var(--ink-soft)}
