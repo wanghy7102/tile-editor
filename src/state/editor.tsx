@@ -14,6 +14,8 @@ export interface EditorState {
   activeTilesetId: number | null
   layers: Layer[]
   activeLayerId: number
+  /** Name shown in the top bar; rename it by clicking it. */
+  sceneName: string
   sceneTileW: number
   sceneTileH: number
   /** Tile size remembered from the last tileset added (for file drops). */
@@ -31,6 +33,7 @@ export type EditorAction =
   | { type: 'REMOVE_TILESET'; id: number }
   | { type: 'ADD_LAYER' }
   | { type: 'SET_ACTIVE_LAYER'; id: number }
+  | { type: 'SET_SCENE_NAME'; name: string }
   | { type: 'RENAME_LAYER'; id: number; name: string }
   | { type: 'TOGGLE_LAYER_VISIBILITY'; id: number }
   | { type: 'REMOVE_LAYER'; id: number }
@@ -49,6 +52,7 @@ export function initialState(): EditorState {
     activeTilesetId: null,
     layers: [first],
     activeLayerId: first.id,
+    sceneName: 'Untitled Scene',
     sceneTileW: DEFAULT_TILE_SIZE,
     sceneTileH: DEFAULT_TILE_SIZE,
     lastTileW: DEFAULT_TILE_SIZE,
@@ -131,6 +135,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case 'SET_ACTIVE_LAYER': {
       if (!state.layers.some((layer) => layer.id === action.id)) return state
       return { ...state, activeLayerId: action.id }
+    }
+    case 'SET_SCENE_NAME': {
+      return { ...state, sceneName: action.name }
     }
     case 'RENAME_LAYER': {
       return {

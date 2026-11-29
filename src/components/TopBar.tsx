@@ -1,15 +1,101 @@
+import { useRef, useState } from 'react'
+import { useEditor } from '../state/editor'
+
 interface TopBarProps {
   menuOpen: boolean
   onToggleMenu: () => void
   onExportClick: () => void
 }
 
-/** Slim top bar — home for global actions. Just the hamburger button on
- *  the left; its menu is where Export (and future global functions) live,
- *  so the scene keeps the rest of the screen. */
+/** Inline rename editor for the scene name. Same pattern as the layer
+ *  rename input: commits on Enter or blur, cancels on Escape, and an
+ *  empty name keeps the old one. */
+function SceneRenameInput({
+  name,
+  onDone,
+}: {
+  name: string
+  onDone: (newName: string | null) => void
+}) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const doneRef = useRef(false)
+
+  function commit(): void {
+    if (doneRef.current) return
+    doneRef.current = true
+    const newName = (inputRef.current?.value ?? '')
+      .trim()
+      .replace(/\s+/g, ' ')
+    onDone(newName || null)
+  }
+
+  function cancel(): void {
+    if (doneRef.current) return
+    doneRef.current = true
+    onDone(null)
+  }
+
+  return (
+    <input
+      ref={inputRef}
+      type="text"
+      className="scene-name-input"
+      defaultValue={name}
+      maxLength={60}
+      aria-label="Rename scene"
+      autoFocus
+      onFocus={(e) => e.target.select()}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          commit()
+        } else if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          cancel()
+        }
+        e.stopPropagation()
+      }}
+      onBlur={commit}
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onContextMenu={(e) => e.stopPropagation()}
+    />
+  )
+}
+
+/** Slim top bar — the scene name on the left (click to rename), the
+ *  hamburger on the far right; its menu is where Export (and future
+ *  global functions) live, so the scene keeps the rest of the screen. */
 export function TopBar({ menuOpen, onToggleMenu, onExportClick }: TopBarProps) {
+  const { state, dispatch } = useEditor()
+  const [editingName, setEditingName] = useState(false)
+
   return (
     <header className="topbar">
+      {editingName ? (
+        <SceneRenameInput
+          name={state.sceneName}
+          onDone={(newName) => {
+            if (newName) {
+              dispatch({ type: 'SET_SCENE_NAME', name: newName })
+            }
+            setEditingName(false)
+            document.getElementById('sceneNameBtn')?.focus()
+          }}
+        />
+      ) : (
+        <button
+          id="sceneNameBtn"
+          className="scene-name"
+          type="button"
+          aria-label={'Scene name ' + state.sceneName + ' — click to rename'}
+          title="Click to rename"
+          onClick={() => setEditingName(true)}
+        >
+          {state.sceneName}
+        </button>
+      )}
       <button
         id="menuBtn"
         className="menu-btn"
