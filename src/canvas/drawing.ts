@@ -1,4 +1,3 @@
-import { SCENE_COLS, SCENE_ROWS } from '../model/constants'
 import { findTileset } from '../model/grid'
 import type { Layer, SelectedTile, TilePos, Tileset } from '../model/types'
 
@@ -76,8 +75,8 @@ export function drawScene(canvas: HTMLCanvasElement, opts: DrawSceneOptions): vo
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   for (const layer of layers) {
     if (layer.visible === false) continue
-    for (let r = 0; r < SCENE_ROWS; r++) {
-      for (let c = 0; c < SCENE_COLS; c++) {
+    for (let r = 0; r < layer.grid.length; r++) {
+      for (let c = 0; c < layer.grid[r].length; c++) {
         const cell = layer.grid[r][c]
         if (cell) {
           const ts = findTileset(tilesets, cell.tilesetId)
@@ -134,14 +133,16 @@ export function sceneCellAt(
   e: { clientX: number; clientY: number },
   sceneTileW: number,
   sceneTileH: number,
+  sceneCols: number,
+  sceneRows: number,
 ): TilePos | null {
   const cell = eventCell(canvas, e, sceneTileW, sceneTileH)
   if (!cell) return null
   if (
     cell.col < 0 ||
     cell.row < 0 ||
-    cell.col >= SCENE_COLS ||
-    cell.row >= SCENE_ROWS
+    cell.col >= sceneCols ||
+    cell.row >= sceneRows
   ) {
     return null
   }

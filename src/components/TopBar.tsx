@@ -4,6 +4,7 @@ import { useEditor } from '../state/editor'
 interface TopBarProps {
   menuOpen: boolean
   onToggleMenu: () => void
+  onNewSceneClick: () => void
   onExportClick: () => void
 }
 
@@ -67,7 +68,12 @@ function SceneRenameInput({
 /** Slim top bar — the scene name on the left (click to rename), the
  *  hamburger on the far right; its menu is where Export (and future
  *  global functions) live, so the scene keeps the rest of the screen. */
-export function TopBar({ menuOpen, onToggleMenu, onExportClick }: TopBarProps) {
+export function TopBar({
+  menuOpen,
+  onToggleMenu,
+  onNewSceneClick,
+  onExportClick,
+}: TopBarProps) {
   const { state, dispatch } = useEditor()
   const [editingName, setEditingName] = useState(false)
 
@@ -133,6 +139,15 @@ export function TopBar({ menuOpen, onToggleMenu, onExportClick }: TopBarProps) {
         role="menu"
         aria-label="Global actions"
       >
+        <button
+          id="menuNewScene"
+          className="app-menu-item"
+          type="button"
+          role="menuitem"
+          onClick={onNewSceneClick}
+        >
+          New Scene
+        </button>
         <button
           id="menuExport"
           className="app-menu-item"

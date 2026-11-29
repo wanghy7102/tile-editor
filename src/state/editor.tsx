@@ -5,7 +5,7 @@ import {
   useReducer,
   type ReactNode,
 } from 'react'
-import { DEFAULT_TILE_SIZE } from '../model/constants'
+import { DEFAULT_TILE_SIZE, SCENE_COLS, SCENE_ROWS } from '../model/constants'
 import { makeEmptyGrid } from '../model/grid'
 import type { Layer, PlacedTile, SelectedTile, Tileset } from '../model/types'
 
@@ -16,6 +16,8 @@ export interface EditorState {
   activeLayerId: number
   /** Name shown in the top bar; rename it by clicking it. */
   sceneName: string
+  sceneCols: number
+  sceneRows: number
   sceneTileW: number
   sceneTileH: number
   /** Tile size remembered from the last tileset added (for file drops). */
@@ -34,6 +36,14 @@ export type EditorAction =
   | { type: 'ADD_LAYER' }
   | { type: 'SET_ACTIVE_LAYER'; id: number }
   | { type: 'SET_SCENE_NAME'; name: string }
+  | {
+      type: 'NEW_SCENE'
+      name: string
+      tileW: number
+      tileH: number
+      cols: number
+      rows: number
+    }
   | { type: 'RENAME_LAYER'; id: number; name: string }
   | { type: 'TOGGLE_LAYER_VISIBILITY'; id: number }
   | { type: 'REMOVE_LAYER'; id: number }
@@ -41,18 +51,25 @@ export type EditorAction =
   | { type: 'PLACE_TILE'; col: number; row: number; tile: PlacedTile }
   | { type: 'CLEAR_SCENE' }
 
-function createLayer(id: number, name: string): Layer {
-  return { id, name, visible: true, grid: makeEmptyGrid() }
+function createLayer(
+  id: number,
+  name: string,
+  cols: number,
+  rows: number,
+): Layer {
+  return { id, name, visible: true, grid: makeEmptyGrid(cols, rows) }
 }
 
 export function initialState(): EditorState {
-  const first = createLayer(1, 'Layer 1')
+  const first = createLayer(1, 'Layer 1', SCENE_COLS, SCENE_ROWS)
   return {
     tilesets: [],
     activeTilesetId: null,
     layers: [first],
     activeLayerId: first.id,
     sceneName: 'Untitled Scene',
+    sceneCols: SCENE_COLS,
+    sceneRows: SCENE_ROWS,
     sceneTileW: DEFAULT_TILE_SIZE,
     sceneTileH: DEFAULT_TILE_SIZE,
     lastTileW: DEFAULT_TILE_SIZE,
@@ -76,7 +93,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       // The first tileset sets the scene tile size and clears the scene,
       // matching the original single-file behaviour.
       const layers = isFirst
-        ? state.layers.map((layer) => ({ ...layer, grid: makeEmptyGrid() }))
+        ? state.layers.map((layer) => ({
+          ...layer,
+          grid: makeEmptyGrid(state.sceneCols, state.sceneRows),
+        }))
         : state.layers
       return {
         ...state,
@@ -123,6 +143,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const layer = createLayer(
         state.nextLayerId,
         'Layer ' + state.nextLayerNum,
+        state.sceneCols,
+        state.sceneRows,
       )
       return {
         ...state,
@@ -138,6 +160,27 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     }
     case 'SET_SCENE_NAME': {
       return { ...state, sceneName: action.name }
+    }
+    case 'NEW_SCENE': {
+      // A fresh, empty scene: one empty layer, no tilesets, ids reset.
+      const first = createLayer(1, 'Layer 1', action.cols, action.rows)
+      return {
+        tilesets: [],
+        activeTilesetId: null,
+        layers: [first],
+        activeLayerId: first.id,
+        sceneName: action.name,
+        sceneCols: action.cols,
+        sceneRows: action.rows,
+        sceneTileW: action.tileW,
+        sceneTileH: action.tileH,
+        lastTileW: action.tileW,
+        lastTileH: action.tileH,
+        selected: null,
+        nextTilesetId: 1,
+        nextLayerId: 2,
+        nextLayerNum: 2,
+      }
     }
     case 'RENAME_LAYER': {
       return {
@@ -193,7 +236,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         ...state,
         layers: state.layers.map((layer) => ({
           ...layer,
-          grid: makeEmptyGrid(),
+          grid: makeEmptyGrid(state.sceneCols, state.sceneRows),
         })),
       }
     }

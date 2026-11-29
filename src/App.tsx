@@ -18,14 +18,20 @@ import {
 } from './components/dialogs/HelpDialog'
 import { ConfirmDialog } from './components/dialogs/ConfirmDialog'
 import { ExportDialog } from './components/dialogs/ExportDialog'
+import {
+  NewSceneDialog,
+  type NewSceneParams,
+} from './components/dialogs/NewSceneDialog'
 
 type DialogState =
   | { kind: 'addTileset' }
+  | { kind: 'newScene' }
   | { kind: 'properties'; cell: TilePos | null }
   | { kind: 'layerHelp' }
   | { kind: 'tilesetHelp' }
   | { kind: 'removeLayer'; layerId: number }
   | { kind: 'removeTileset'; tilesetId: number }
+  | { kind: 'confirmNewScene'; params: NewSceneParams }
   | { kind: 'export' }
   | null
 
@@ -78,6 +84,12 @@ function Editor() {
     } else if (dialog?.kind === 'addTileset') {
       setDialog(null)
       focusById('addTilesetBtn')
+    } else if (
+      dialog?.kind === 'newScene' ||
+      dialog?.kind === 'confirmNewScene'
+    ) {
+      setDialog(null)
+      focusById('menuBtn')
     } else {
       setDialog(null)
     }
@@ -86,6 +98,36 @@ function Editor() {
   function openExport(): void {
     setAppMenuOpen(false)
     setDialog({ kind: 'export' })
+  }
+
+  function openNewScene(): void {
+    setAppMenuOpen(false)
+    setDialog({ kind: 'newScene' })
+  }
+
+  function createNewScene(params: NewSceneParams): void {
+    dispatch({
+      type: 'NEW_SCENE',
+      name: params.name,
+      tileW: params.tileW,
+      tileH: params.tileH,
+      cols: params.cols,
+      rows: params.rows,
+    })
+    setFormTileW(params.tileW)
+    setFormTileH(params.tileH)
+    setDialog(null)
+    focusById('sceneCanvas')
+  }
+
+  /** Create the scene, asking first when the current one has work in it:
+   *  a new scene discards its tilesets and every tile placed on it. */
+  function handleNewSceneCreate(params: NewSceneParams): void {
+    if (state.tilesets.length > 0 || sceneHasTiles(state.layers)) {
+      setDialog({ kind: 'confirmNewScene', params })
+      return
+    }
+    createNewScene(params)
   }
 
   function beginRenameLayer(id: number): void {
@@ -110,14 +152,28 @@ function Editor() {
       const canvas = sceneCanvasRef.current
       setHoverScene(
         canvas
-          ? sceneCellAt(canvas, e, state.sceneTileW, state.sceneTileH)
+          ? sceneCellAt(
+          canvas,
+          e,
+          state.sceneTileW,
+          state.sceneTileH,
+          state.sceneCols,
+          state.sceneRows,
+        )
           : null,
       )
     }
     const onUp = (e: PointerEvent) => {
       const canvas = sceneCanvasRef.current
       const cell = canvas
-        ? sceneCellAt(canvas, e, state.sceneTileW, state.sceneTileH)
+        ? sceneCellAt(
+          canvas,
+          e,
+          state.sceneTileW,
+          state.sceneTileH,
+          state.sceneCols,
+          state.sceneRows,
+        )
         : null
       const tile = dragTile
       endDrag()
@@ -137,7 +193,7 @@ function Editor() {
       document.removeEventListener('pointerup', onUp)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dragTile, state.sceneTileW, state.sceneTileH])
+  }, [dragTile, state.sceneTileW, state.sceneTileH, state.sceneCols, state.sceneRows])
 
   /* Clicking outside a menu closes it (except a click on the scene canvas
    *  while the scene menu is open — the canvas hides it itself). */
@@ -310,6 +366,7 @@ function Editor() {
       <TopBar
         menuOpen={appMenuOpen}
         onToggleMenu={() => setAppMenuOpen((open) => !open)}
+        onNewSceneClick={openNewScene}
         onExportClick={openExport}
       />
       <main className="workspace">
@@ -356,6 +413,28 @@ function Editor() {
           y={contextMenu.y}
           label={menuLabel}
           items={menuItems}
+        />
+      )}
+
+      {dialog?.kind === 'newScene' && (
+        <NewSceneDialog
+          onCreate={handleNewSceneCreate}
+          onClose={closeDialog}
+        />
+      )}
+
+      {dialog?.kind === 'confirmNewScene' && (
+        <ConfirmDialog
+          overlayId="confirmNewSceneOverlay"
+          titleId="confirmNewSceneTitle"
+          descId="confirmNewSceneDesc"
+          title="Start a new scene?"
+          description="This will discard the current scene — its tilesets and all tiles placed on every layer. This cannot be undone."
+          confirmLabel="Start new scene"
+          cancelBtnId="confirmNewSceneCancelBtn"
+          confirmBtnId="confirmNewSceneConfirmBtn"
+          onConfirm={() => createNewScene(dialog.params)}
+          onCancel={closeDialog}
         />
       )}
 

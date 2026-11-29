@@ -72,6 +72,7 @@ export interface SceneJson {
   format: 'tile-editor-scene'
   version: 1
   exportedAt: string
+  name: string
   grid: {
     columns: number
     rows: number

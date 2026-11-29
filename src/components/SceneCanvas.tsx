@@ -1,5 +1,4 @@
 import { useEffect, useRef, type RefObject } from 'react'
-import { SCENE_COLS, SCENE_ROWS } from '../model/constants'
 import { drawScene, sceneCellAt } from '../canvas/drawing'
 import { useEditor } from '../state/editor'
 import type { TilePos } from '../model/types'
@@ -28,8 +27,8 @@ export function SceneCanvas({
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const w = SCENE_COLS * state.sceneTileW
-    const h = SCENE_ROWS * state.sceneTileH
+    const w = state.sceneCols * state.sceneTileW
+    const h = state.sceneRows * state.sceneTileH
     if (canvas.width !== w) canvas.width = w
     if (canvas.height !== h) canvas.height = h
     drawScene(canvas, {
@@ -45,6 +44,8 @@ export function SceneCanvas({
     state.tilesets,
     state.sceneTileW,
     state.sceneTileH,
+    state.sceneCols,
+    state.sceneRows,
     hoverCell,
   ])
 
@@ -60,7 +61,14 @@ export function SceneCanvas({
   function paintAt(e: React.PointerEvent<HTMLCanvasElement>): void {
     const canvas = canvasRef.current
     if (!canvas || !state.selected) return
-    const cell = sceneCellAt(canvas, e, state.sceneTileW, state.sceneTileH)
+    const cell = sceneCellAt(
+          canvas,
+          e,
+          state.sceneTileW,
+          state.sceneTileH,
+          state.sceneCols,
+          state.sceneRows,
+        )
     if (!cell) return
     dispatch({
       type: 'PLACE_TILE',
@@ -74,8 +82,8 @@ export function SceneCanvas({
     <canvas
       id="sceneCanvas"
       ref={canvasRef}
-      width={SCENE_COLS * state.sceneTileW}
-      height={SCENE_ROWS * state.sceneTileH}
+      width={state.sceneCols * state.sceneTileW}
+      height={state.sceneRows * state.sceneTileH}
       tabIndex={0}
       aria-label="Scene canvas — drop tiles here to build your scene on the active layer. Right-click for clear and properties options."
       onPointerDown={(e) => {
@@ -93,7 +101,14 @@ export function SceneCanvas({
         onHideMenus()
         const canvas = canvasRef.current
         const cell = canvas
-          ? sceneCellAt(canvas, e, state.sceneTileW, state.sceneTileH)
+          ? sceneCellAt(
+          canvas,
+          e,
+          state.sceneTileW,
+          state.sceneTileH,
+          state.sceneCols,
+          state.sceneRows,
+        )
           : null
         // Show the menu even if the click is just outside a cell, anchored to the scene.
         onContextMenu(e.clientX, e.clientY, cell)

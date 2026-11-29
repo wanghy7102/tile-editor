@@ -1,4 +1,3 @@
-import { SCENE_COLS, SCENE_ROWS } from '../../model/constants'
 import { anyLayerCellAt, countPlacedTiles } from '../../model/grid'
 import { useEditor } from '../../state/editor'
 import type { TilePos } from '../../model/types'
@@ -12,7 +11,7 @@ interface PropertiesDialogProps {
 /** "Scene properties" pop-up: dimensions and tile size for this scene. */
 export function PropertiesDialog({ cell, onClose }: PropertiesDialogProps) {
   const { state } = useEditor()
-  const total = SCENE_COLS * SCENE_ROWS
+  const total = state.sceneCols * state.sceneRows
   const placed = countPlacedTiles(state.layers)
   const activeLayer = state.layers.find(
     (layer) => layer.id === state.activeLayerId,
@@ -21,8 +20,8 @@ export function PropertiesDialog({ cell, onClose }: PropertiesDialogProps) {
     cell !== null &&
     cell.col >= 0 &&
     cell.row >= 0 &&
-    cell.col < SCENE_COLS &&
-    cell.row < SCENE_ROWS
+    cell.col < state.sceneCols &&
+    cell.row < state.sceneRows
 
   return (
     <div
@@ -44,7 +43,7 @@ export function PropertiesDialog({ cell, onClose }: PropertiesDialogProps) {
           <div className="props-row">
             <dt>Grid dimensions</dt>
             <dd id="propGrid">
-              {SCENE_COLS} columns × {SCENE_ROWS} rows
+              {state.sceneCols} columns × {state.sceneRows} rows
             </dd>
           </div>
           <div className="props-row">
@@ -60,7 +59,7 @@ export function PropertiesDialog({ cell, onClose }: PropertiesDialogProps) {
           <div className="props-row">
             <dt>Scene size</dt>
             <dd id="propSceneSize">
-              {SCENE_COLS * state.sceneTileW} × {SCENE_ROWS * state.sceneTileH}{' '}
+              {state.sceneCols * state.sceneTileW} × {state.sceneRows * state.sceneTileH}{' '}
               px
             </dd>
           </div>

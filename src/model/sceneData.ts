@@ -1,26 +1,37 @@
-import { SCENE_COLS, SCENE_ROWS } from './constants'
 import type { Layer, SceneJson, Tileset } from './types'
 
 export interface SceneDataInput {
+  name: string
   tilesets: Tileset[]
   layers: Layer[]
   sceneTileW: number
   sceneTileH: number
+  sceneCols: number
+  sceneRows: number
 }
 
 /** Build the scene.json payload for export. `zipNames` are the
  *  tilesets/ entry names, in the same order as `tilesets`. */
 export function buildSceneData(
-  { tilesets, layers, sceneTileW, sceneTileH }: SceneDataInput,
+  {
+    name,
+    tilesets,
+    layers,
+    sceneTileW,
+    sceneTileH,
+    sceneCols,
+    sceneRows,
+  }: SceneDataInput,
   zipNames: string[] | null,
 ): SceneJson {
   return {
     format: 'tile-editor-scene',
     version: 1,
     exportedAt: new Date().toISOString(),
+    name,
     grid: {
-      columns: SCENE_COLS,
-      rows: SCENE_ROWS,
+      columns: sceneCols,
+      rows: sceneRows,
       tileWidth: sceneTileW,
       tileHeight: sceneTileH,
     },

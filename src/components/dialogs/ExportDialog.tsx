@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { SCENE_COLS, SCENE_ROWS } from '../../model/constants'
 import { countPlacedTiles } from '../../model/grid'
 import { exportSceneZip } from '../../export/exportZip'
 import { useEditor } from '../../state/editor'
@@ -51,9 +50,9 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
           <div className="props-row">
             <dt>Scene</dt>
             <dd id="exportSceneSize">
-              {SCENE_COLS} × {SCENE_ROWS} cells ·{' '}
-              {SCENE_COLS * state.sceneTileW} ×{' '}
-              {SCENE_ROWS * state.sceneTileH} px
+              {state.sceneName} · {state.sceneCols} × {state.sceneRows}{' '}
+              cells · {state.sceneCols * state.sceneTileW} ×{' '}
+              {state.sceneRows * state.sceneTileH} px
             </dd>
           </div>
           <div className="props-row">

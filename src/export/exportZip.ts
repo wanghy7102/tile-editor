@@ -25,10 +25,13 @@ export async function exportSceneZip(state: EditorState): Promise<void> {
   const zipNames = tilesetZipNames(state.tilesets)
   const json = buildSceneData(
     {
+      name: state.sceneName,
       tilesets: state.tilesets,
       layers: state.layers,
       sceneTileW: state.sceneTileW,
       sceneTileH: state.sceneTileH,
+      sceneCols: state.sceneCols,
+      sceneRows: state.sceneRows,
     },
     zipNames,
   )

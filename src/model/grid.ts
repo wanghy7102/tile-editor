@@ -1,19 +1,22 @@
 import { SCENE_COLS, SCENE_ROWS } from './constants'
 import type { Grid, Layer, Tileset } from './types'
 
-export function makeEmptyGrid(): Grid {
+export function makeEmptyGrid(
+  cols: number = SCENE_COLS,
+  rows: number = SCENE_ROWS,
+): Grid {
   const grid: Grid = []
-  for (let r = 0; r < SCENE_ROWS; r++) {
+  for (let r = 0; r < rows; r++) {
     const row: Grid[number] = []
-    for (let c = 0; c < SCENE_COLS; c++) row.push(null)
+    for (let c = 0; c < cols; c++) row.push(null)
     grid.push(row)
   }
   return grid
 }
 
 export function gridHasTiles(grid: Grid): boolean {
-  for (let r = 0; r < SCENE_ROWS; r++) {
-    for (let c = 0; c < SCENE_COLS; c++) {
+  for (let r = 0; r < grid.length; r++) {
+    for (let c = 0; c < grid[r].length; c++) {
       if (grid[r][c]) return true
     }
   }
@@ -27,8 +30,8 @@ export function sceneHasTiles(layers: Layer[]): boolean {
 export function countPlacedTiles(layers: Layer[]): number {
   let n = 0
   for (const layer of layers) {
-    for (let r = 0; r < SCENE_ROWS; r++) {
-      for (let c = 0; c < SCENE_COLS; c++) {
+    for (let r = 0; r < layer.grid.length; r++) {
+      for (let c = 0; c < layer.grid[r].length; c++) {
         if (layer.grid[r][c]) n++
       }
     }
