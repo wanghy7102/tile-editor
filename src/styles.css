@@ -91,8 +91,8 @@
   .props-row dd{flex:1;min-width:0;margin:0;font-size:14px;font-weight:600;text-align:right;word-break:break-word}
   .props-row dd .props-sub{font-weight:400;color:var(--ink-soft);font-size:12.5px}
 
-  .workspace{flex:1;background:var(--stage);padding:20px 18px 28px;display:flex;gap:18px;align-items:flex-start;overflow:auto}
-  .scene-panel{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center}
+  .workspace{flex:1;background:var(--stage);padding:20px 18px 28px;display:flex;gap:18px;align-items:stretch;overflow:auto}
+  .scene-panel{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:stretch}
   .side-panel{flex:0 0 384px;max-width:100%;width:384px;display:flex;flex-direction:column}
   @media (max-width:900px){
     .workspace{flex-direction:column}
@@ -107,9 +107,9 @@
      scene, styled like the Tileset(s) pane on the right: a single bordered
      card, the layer tab strip on top, and the active tab merging into the
      scene area directly below it (no separate floating boxes or gap). */
-  .layers-pane{width:fit-content;max-width:100%;background:var(--panel);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);overflow:hidden;display:flex;flex-direction:column}
+  .layers-pane{width:100%;flex:1;max-width:100%;background:var(--panel);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);overflow:hidden;display:flex;flex-direction:column}
   .layer-tab-list{display:flex;gap:4px;align-items:flex-end;flex-wrap:wrap;padding:8px 10px 0;background:var(--stage);border-bottom:1px solid var(--line)}
-  .scene-pane-body{padding:12px;background:var(--panel);display:flex;justify-content:center}
+  .scene-pane-body{flex:1;padding:12px;background:var(--panel);display:flex;justify-content:center;align-items:center}
   .scene-pane-body .canvas-shell{background:transparent;border:none;border-radius:0;box-shadow:none;padding:0;width:auto}
   .layer-tab{appearance:none;font:inherit;font-size:13.5px;font-weight:700;line-height:1;padding:10px 14px;border:1px solid var(--line);border-bottom:none;border-radius:9px 9px 0 0;background:transparent;color:var(--ink-soft);cursor:pointer;display:inline-flex;align-items:center;gap:7px;max-width:200px}
   .layer-tab .layer-tab-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
