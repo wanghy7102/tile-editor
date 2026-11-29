@@ -1,4 +1,9 @@
 import { useRef, useState } from 'react'
+import {
+  parseWholeNumber,
+  wholeNumberKeyDown,
+  wholeNumberPaste,
+} from '../../model/numbers'
 import { looksLikeImage } from '../../state/tilesetLoader'
 
 interface AddTilesetDialogProps {
@@ -25,9 +30,9 @@ export function AddTilesetDialog({
   const [error, setError] = useState('')
 
   function syncTileSize(): void {
-    const w = parseInt(widthInputRef.current?.value ?? '', 10)
-    const h = parseInt(heightInputRef.current?.value ?? '', 10)
-    if (w >= 1 && h >= 1) onTileSizeChange(w, h)
+    const w = parseWholeNumber(widthInputRef.current?.value ?? '')
+    const h = parseWholeNumber(heightInputRef.current?.value ?? '')
+    if (w !== null && h !== null) onTileSizeChange(w, h)
   }
 
   function handleSubmit(e: React.FormEvent): void {
@@ -42,9 +47,9 @@ export function AddTilesetDialog({
       setError('That file does not look like an image — try a PNG.')
       return
     }
-    const tw = parseInt(widthInputRef.current?.value ?? '', 10)
-    const th = parseInt(heightInputRef.current?.value ?? '', 10)
-    if (!(tw >= 1) || !(th >= 1)) {
+    const tw = parseWholeNumber(widthInputRef.current?.value ?? '')
+    const th = parseWholeNumber(heightInputRef.current?.value ?? '')
+    if (tw === null || th === null || tw < 1 || th < 1) {
       setError('Tile width and height must be whole numbers of at least 1 px.')
       return
     }
@@ -98,6 +103,8 @@ export function AddTilesetDialog({
                 defaultValue={tileW}
                 inputMode="numeric"
                 onChange={syncTileSize}
+                onKeyDown={wholeNumberKeyDown}
+                onPaste={wholeNumberPaste}
               />
               <div className="unit">pixels per tile</div>
             </div>
@@ -113,6 +120,8 @@ export function AddTilesetDialog({
                 defaultValue={tileH}
                 inputMode="numeric"
                 onChange={syncTileSize}
+                onKeyDown={wholeNumberKeyDown}
+                onPaste={wholeNumberPaste}
               />
               <div className="unit">pixels per tile</div>
             </div>

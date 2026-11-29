@@ -6,6 +6,11 @@ import {
   SCENE_COLS,
   SCENE_ROWS,
 } from '../../model/constants'
+import {
+  parseWholeNumber,
+  wholeNumberKeyDown,
+  wholeNumberPaste,
+} from '../../model/numbers'
 
 export interface NewSceneParams {
   name: string
@@ -36,19 +41,23 @@ export function NewSceneDialog({ onCreate, onClose }: NewSceneDialogProps) {
     const name = (nameInputRef.current?.value ?? '')
       .trim()
       .replace(/\s+/g, ' ')
-    const tileW = parseInt(cellWInputRef.current?.value ?? '', 10)
-    const tileH = parseInt(cellHInputRef.current?.value ?? '', 10)
-    if (!(tileW >= 1) || !(tileH >= 1)) {
+    const tileW = parseWholeNumber(cellWInputRef.current?.value ?? '')
+    const tileH = parseWholeNumber(cellHInputRef.current?.value ?? '')
+    if (tileW === null || tileH === null || tileW < 1 || tileH < 1) {
       setError(
         'Cell width and height must be whole numbers of at least 1 px.',
       )
       return
     }
-    const cols = parseInt(colsInputRef.current?.value ?? '', 10)
-    const rows = parseInt(rowsInputRef.current?.value ?? '', 10)
+    const cols = parseWholeNumber(colsInputRef.current?.value ?? '')
+    const rows = parseWholeNumber(rowsInputRef.current?.value ?? '')
     if (
-      !(cols >= 1 && cols <= MAX_SCENE_COLS) ||
-      !(rows >= 1 && rows <= MAX_SCENE_ROWS)
+      cols === null ||
+      rows === null ||
+      cols < 1 ||
+      cols > MAX_SCENE_COLS ||
+      rows < 1 ||
+      rows > MAX_SCENE_ROWS
     ) {
       setError(
         `Columns and rows must be whole numbers between 1 and ${MAX_SCENE_COLS}.`,
@@ -102,6 +111,8 @@ export function NewSceneDialog({ onCreate, onClose }: NewSceneDialogProps) {
                 step="1"
                 defaultValue={DEFAULT_TILE_SIZE}
                 inputMode="numeric"
+                onKeyDown={wholeNumberKeyDown}
+                onPaste={wholeNumberPaste}
               />
               <div className="unit">pixels per cell</div>
             </div>
@@ -116,6 +127,8 @@ export function NewSceneDialog({ onCreate, onClose }: NewSceneDialogProps) {
                 step="1"
                 defaultValue={DEFAULT_TILE_SIZE}
                 inputMode="numeric"
+                onKeyDown={wholeNumberKeyDown}
+                onPaste={wholeNumberPaste}
               />
               <div className="unit">pixels per cell</div>
             </div>
@@ -132,6 +145,8 @@ export function NewSceneDialog({ onCreate, onClose }: NewSceneDialogProps) {
                 step="1"
                 defaultValue={SCENE_COLS}
                 inputMode="numeric"
+                onKeyDown={wholeNumberKeyDown}
+                onPaste={wholeNumberPaste}
               />
               <div className="unit">cells across</div>
             </div>
@@ -146,6 +161,8 @@ export function NewSceneDialog({ onCreate, onClose }: NewSceneDialogProps) {
                 step="1"
                 defaultValue={SCENE_ROWS}
                 inputMode="numeric"
+                onKeyDown={wholeNumberKeyDown}
+                onPaste={wholeNumberPaste}
               />
               <div className="unit">cells down</div>
             </div>
