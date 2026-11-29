@@ -1,4 +1,4 @@
-import type { ClipboardEvent, KeyboardEvent } from 'react'
+import type { ChangeEvent, ClipboardEvent, KeyboardEvent } from 'react'
 
 /** Parse a field that must hold a whole number. The trimmed text must be
  *  digits only, nothing else — "32px", "3.5" and "1e2" are not numbers
@@ -38,4 +38,21 @@ export function wholeNumberKeyDown(e: KeyboardEvent): void {
 export function wholeNumberPaste(e: ClipboardEvent): void {
   const text = e.clipboardData.getData('text')
   if (!/^\d+$/.test(text.trim())) e.preventDefault()
+}
+
+/** Change handler for whole-number fields: a value below 1 — reached via
+ *  the spinner buttons or arrow keys, which the browser lets run past
+ *  the field's min — is clamped back to 1, so a negative can never sit
+ *  in the field. Empty and non-numeric text is left alone for the
+ *  submit validation to report. */
+export function clampWholeNumberMin(e: ChangeEvent<HTMLInputElement>): void {
+  const input = e.currentTarget
+  const text = input.value.trim()
+  if (text === '') return
+  const n = parseWholeNumber(text)
+  if (n !== null && n < 1) {
+    input.value = '1'
+    return
+  }
+  if (/^-\d+$/.test(text)) input.value = '1'
 }

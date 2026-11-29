@@ -7,6 +7,7 @@ import {
   SCENE_ROWS,
 } from '../../model/constants'
 import {
+  clampWholeNumberMin,
   parseWholeNumber,
   wholeNumberKeyDown,
   wholeNumberPaste,
@@ -23,12 +24,20 @@ export interface NewSceneParams {
 interface NewSceneDialogProps {
   onCreate: (params: NewSceneParams) => void
   onClose: () => void
+  /** First scene (page load): the dialog is the whole page — no Cancel
+   *  (there is nothing to go back to) and no closing by clicking
+   *  outside it, so the editor only appears once a scene is created. */
+  isFirstScene?: boolean
 }
 
 /** "New scene" pop-up: name the scene, set the size of each cell, and
  *  set the layer dimensions. Create starts a fresh, empty scene with
  *  those parameters. An empty name falls back to "Untitled Scene". */
-export function NewSceneDialog({ onCreate, onClose }: NewSceneDialogProps) {
+export function NewSceneDialog({
+  onCreate,
+  onClose,
+  isFirstScene,
+}: NewSceneDialogProps) {
   const nameInputRef = useRef<HTMLInputElement>(null)
   const cellWInputRef = useRef<HTMLInputElement>(null)
   const cellHInputRef = useRef<HTMLInputElement>(null)
@@ -71,9 +80,9 @@ export function NewSceneDialog({ onCreate, onClose }: NewSceneDialogProps) {
   return (
     <div
       id="newSceneOverlay"
-      className="modal-overlay"
+      className={isFirstScene ? 'modal-overlay gating' : 'modal-overlay'}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
+        if (!isFirstScene && e.target === e.currentTarget) onClose()
       }}
     >
       <div
@@ -113,6 +122,7 @@ export function NewSceneDialog({ onCreate, onClose }: NewSceneDialogProps) {
                 inputMode="numeric"
                 onKeyDown={wholeNumberKeyDown}
                 onPaste={wholeNumberPaste}
+                onChange={clampWholeNumberMin}
               />
               <div className="unit">pixels per cell</div>
             </div>
@@ -129,6 +139,7 @@ export function NewSceneDialog({ onCreate, onClose }: NewSceneDialogProps) {
                 inputMode="numeric"
                 onKeyDown={wholeNumberKeyDown}
                 onPaste={wholeNumberPaste}
+                onChange={clampWholeNumberMin}
               />
               <div className="unit">pixels per cell</div>
             </div>
@@ -147,6 +158,7 @@ export function NewSceneDialog({ onCreate, onClose }: NewSceneDialogProps) {
                 inputMode="numeric"
                 onKeyDown={wholeNumberKeyDown}
                 onPaste={wholeNumberPaste}
+                onChange={clampWholeNumberMin}
               />
               <div className="unit">cells across</div>
             </div>
@@ -163,6 +175,7 @@ export function NewSceneDialog({ onCreate, onClose }: NewSceneDialogProps) {
                 inputMode="numeric"
                 onKeyDown={wholeNumberKeyDown}
                 onPaste={wholeNumberPaste}
+                onChange={clampWholeNumberMin}
               />
               <div className="unit">cells down</div>
             </div>
@@ -171,14 +184,16 @@ export function NewSceneDialog({ onCreate, onClose }: NewSceneDialogProps) {
             {error}
           </p>
           <div className="modal-actions">
-            <button
-              id="newSceneCancelBtn"
-              className="btn btn-secondary"
-              type="button"
-              onClick={onClose}
-            >
-              Cancel
-            </button>
+            {!isFirstScene && (
+              <button
+                id="newSceneCancelBtn"
+                className="btn btn-secondary"
+                type="button"
+                onClick={onClose}
+              >
+                Cancel
+              </button>
+            )}
             <button className="btn" type="submit">
               Create
             </button>

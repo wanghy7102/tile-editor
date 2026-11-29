@@ -49,6 +49,7 @@ function Editor() {
   const { state, dispatch } = useEditor()
   const [appMenuOpen, setAppMenuOpen] = useState(false)
   const [dialog, setDialog] = useState<DialogState>(null)
+  const [hasScene, setHasScene] = useState(false)
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(null)
   const [editingLayerId, setEditingLayerId] = useState<number | null>(null)
   const [formTileW, setFormTileW] = useState(32)
@@ -116,6 +117,7 @@ function Editor() {
     })
     setFormTileW(params.tileW)
     setFormTileH(params.tileH)
+    setHasScene(true)
     setDialog(null)
     focusById('sceneCanvas')
   }
@@ -233,7 +235,7 @@ function Editor() {
         (e.key === 'e' || e.key === 'E') &&
         editingLayerId == null
       ) {
-        if (dialog == null) {
+        if (dialog == null && hasScene) {
           e.preventDefault()
           openExport()
         }
@@ -242,7 +244,7 @@ function Editor() {
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dialog, editingLayerId])
+  }, [dialog, editingLayerId, hasScene])
 
   /* Menus hide when the window moves under them. */
   useEffect(() => {
@@ -360,6 +362,20 @@ function Editor() {
     dialog?.kind === 'removeTileset'
       ? findTileset(state.tilesets, dialog.tilesetId)
       : undefined
+
+  /* First visit: only the New Scene pop-up — the rest of the page
+   *  stays hidden until the user creates a scene. */
+  if (!hasScene) {
+    return (
+      <div className="wrap">
+        <NewSceneDialog
+          isFirstScene
+          onCreate={handleNewSceneCreate}
+          onClose={() => {}}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="wrap">

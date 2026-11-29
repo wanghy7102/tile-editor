@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import {
+  clampWholeNumberMin,
   parseWholeNumber,
   wholeNumberKeyDown,
   wholeNumberPaste,
@@ -102,7 +103,10 @@ export function AddTilesetDialog({
                 step="1"
                 defaultValue={tileW}
                 inputMode="numeric"
-                onChange={syncTileSize}
+                onChange={(e) => {
+                  clampWholeNumberMin(e)
+                  syncTileSize()
+                }}
                 onKeyDown={wholeNumberKeyDown}
                 onPaste={wholeNumberPaste}
               />
@@ -119,7 +123,10 @@ export function AddTilesetDialog({
                 step="1"
                 defaultValue={tileH}
                 inputMode="numeric"
-                onChange={syncTileSize}
+                onChange={(e) => {
+                  clampWholeNumberMin(e)
+                  syncTileSize()
+                }}
                 onKeyDown={wholeNumberKeyDown}
                 onPaste={wholeNumberPaste}
               />
