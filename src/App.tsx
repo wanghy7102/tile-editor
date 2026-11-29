@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { sceneCellAt } from './canvas/drawing'
 import { findTileset, sceneHasTiles } from './model/grid'
 import type { SelectedTile, TilePos } from './model/types'
-import { EditorProvider, useEditor } from './state/editor'
+import { EditorProvider, useEditor, type EditorState } from './state/editor'
 import { loadTilesetFile } from './state/tilesetLoader'
+import { loadSceneZip } from './import/loadSceneZip'
 import { TopBar } from './components/TopBar'
 import { LayersPane } from './components/LayersPane'
 import { TilesetPane } from './components/TilesetPane'
@@ -32,6 +33,8 @@ type DialogState =
   | { kind: 'removeLayer'; layerId: number }
   | { kind: 'removeTileset'; tilesetId: number }
   | { kind: 'confirmNewScene'; params: NewSceneParams }
+  | { kind: 'confirmImport'; imported: EditorState }
+  | { kind: 'importError'; message: string }
   | { kind: 'export' }
   | null
 
@@ -60,6 +63,7 @@ function Editor() {
   )
   const [hoverScene, setHoverScene] = useState<TilePos | null>(null)
   const sceneCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const importFileRef = useRef<HTMLInputElement>(null)
 
   function hideMenus(): void {
     setContextMenu(null)
@@ -87,7 +91,9 @@ function Editor() {
       focusById('addTilesetBtn')
     } else if (
       dialog?.kind === 'newScene' ||
-      dialog?.kind === 'confirmNewScene'
+      dialog?.kind === 'confirmNewScene' ||
+      dialog?.kind === 'confirmImport' ||
+      dialog?.kind === 'importError'
     ) {
       setDialog(null)
       focusById('menuBtn')
@@ -104,6 +110,50 @@ function Editor() {
   function openNewScene(): void {
     setAppMenuOpen(false)
     setDialog({ kind: 'newScene' })
+  }
+
+  function openImport(): void {
+    setAppMenuOpen(false)
+    importFileRef.current?.click()
+  }
+
+  /** Replace the editor with the imported scene, freeing the old
+   *  tilesets' image URLs first. */
+  function applyImportedScene(imported: EditorState): void {
+    state.tilesets.forEach((ts) => {
+      if (ts.url) URL.revokeObjectURL(ts.url)
+    })
+    dispatch({ type: 'IMPORT_SCENE', state: imported })
+    setFormTileW(imported.sceneTileW)
+    setFormTileH(imported.sceneTileH)
+    setHasScene(true)
+    setDialog(null)
+    focusById('sceneCanvas')
+  }
+
+  /** A scene ZIP was picked: read it, then ask before it replaces the
+   *  current scene when that scene has work in it. */
+  function onImportFilePicked(e: React.ChangeEvent<HTMLInputElement>): void {
+    const file = e.currentTarget.files?.[0]
+    e.currentTarget.value = ''
+    if (!file) return
+    loadSceneZip(file)
+      .then((imported) => {
+        if (state.tilesets.length > 0 || sceneHasTiles(state.layers)) {
+          setDialog({ kind: 'confirmImport', imported })
+        } else {
+          applyImportedScene(imported)
+        }
+      })
+      .catch((err: unknown) => {
+        setDialog({
+          kind: 'importError',
+          message:
+            err instanceof Error
+              ? err.message
+              : 'That file could not be opened as a scene.',
+        })
+      })
   }
 
   function createNewScene(params: NewSceneParams): void {
@@ -383,7 +433,16 @@ function Editor() {
         menuOpen={appMenuOpen}
         onToggleMenu={() => setAppMenuOpen((open) => !open)}
         onNewSceneClick={openNewScene}
+        onImportClick={openImport}
         onExportClick={openExport}
+      />
+      <input
+        ref={importFileRef}
+        type="file"
+        accept=".zip,application/zip"
+        style={{ display: 'none' }}
+        tabIndex={-1}
+        onChange={onImportFilePicked}
       />
       <main className="workspace">
         <section className="scene-panel" aria-label="Scene">
@@ -452,6 +511,36 @@ function Editor() {
           onConfirm={() => createNewScene(dialog.params)}
           onCancel={closeDialog}
         />
+      )}
+
+      {dialog?.kind === 'confirmImport' && (
+        <ConfirmDialog
+          overlayId="confirmImportOverlay"
+          titleId="confirmImportTitle"
+          descId="confirmImportDesc"
+          title="Open this scene?"
+          description={`Open \u201C${dialog.imported.sceneName}\u201D? This will discard the current scene — its tilesets and all tiles placed on every layer. This cannot be undone.`}
+          confirmLabel="Open scene"
+          cancelBtnId="confirmImportCancelBtn"
+          confirmBtnId="confirmImportConfirmBtn"
+          onConfirm={() => applyImportedScene(dialog.imported)}
+          onCancel={closeDialog}
+        />
+      )}
+
+      {dialog?.kind === 'importError' && (
+        <HelpDialog
+          overlayId="importErrorOverlay"
+          titleId="importErrorTitle"
+          title="Couldn't open that scene"
+          onClose={closeDialog}
+        >
+          <p>{dialog.message}</p>
+          <p>
+            Import needs a scene ZIP — the file this editor&apos;s Export
+            downloads (scene.json plus its tileset images).
+          </p>
+        </HelpDialog>
       )}
 
       {dialog?.kind === 'addTileset' && (

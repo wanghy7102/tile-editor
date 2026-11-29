@@ -5,6 +5,7 @@ interface TopBarProps {
   menuOpen: boolean
   onToggleMenu: () => void
   onNewSceneClick: () => void
+  onImportClick: () => void
   onExportClick: () => void
 }
 
@@ -72,6 +73,7 @@ export function TopBar({
   menuOpen,
   onToggleMenu,
   onNewSceneClick,
+  onImportClick,
   onExportClick,
 }: TopBarProps) {
   const { state, dispatch } = useEditor()
@@ -147,6 +149,15 @@ export function TopBar({
           onClick={onNewSceneClick}
         >
           New Scene
+        </button>
+        <button
+          id="menuImport"
+          className="app-menu-item"
+          type="button"
+          role="menuitem"
+          onClick={onImportClick}
+        >
+          Import scene…
         </button>
         <button
           id="menuExport"

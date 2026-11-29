@@ -44,6 +44,7 @@ export type EditorAction =
       cols: number
       rows: number
     }
+  | { type: 'IMPORT_SCENE'; state: EditorState }
   | { type: 'RENAME_LAYER'; id: number; name: string }
   | { type: 'TOGGLE_LAYER_VISIBILITY'; id: number }
   | { type: 'REMOVE_LAYER'; id: number }
@@ -181,6 +182,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         nextLayerId: 2,
         nextLayerNum: 2,
       }
+    }
+    case 'IMPORT_SCENE': {
+      // Replace the whole editor with an imported scene's state.
+      return action.state
     }
     case 'RENAME_LAYER': {
       return {
