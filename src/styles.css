@@ -107,9 +107,9 @@
      scene, styled like the Tileset(s) pane on the right: a single bordered
      card, the layer tab strip on top, and the active tab merging into the
      scene area directly below it (no separate floating boxes or gap). */
-  .layers-pane{width:100%;flex:1;max-width:100%;background:var(--panel);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);overflow:hidden;display:flex;flex-direction:column}
+  .layers-pane{width:100%;flex:1;min-height:0;max-width:100%;background:var(--panel);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);overflow:hidden;display:flex;flex-direction:column}
   .layer-tab-list{display:flex;gap:4px;align-items:flex-end;flex-wrap:wrap;padding:8px 10px 0;background:var(--stage);border-bottom:1px solid var(--line)}
-  .scene-pane-body{flex:1;padding:12px;background:var(--panel);display:flex;justify-content:center;align-items:center}
+  .scene-pane-body{flex:1;min-height:0;padding:12px;background:var(--panel);display:flex;justify-content:flex-start;align-items:flex-start;overflow:auto}
   .scene-pane-body .canvas-shell{background:transparent;border:none;border-radius:0;box-shadow:none;padding:0;width:auto}
   .layer-tab{appearance:none;font:inherit;font-size:13.5px;font-weight:700;line-height:1;padding:10px 14px;border:1px solid var(--line);border-bottom:none;border-radius:9px 9px 0 0;background:transparent;color:var(--ink-soft);cursor:pointer;display:inline-flex;align-items:center;gap:7px;max-width:200px}
   .layer-tab .layer-tab-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -137,7 +137,7 @@
   .canvas-shell.dragging{outline:2px dashed var(--accent);outline-offset:4px}
   .canvas-shell.drop-target{outline:2px solid var(--accent);outline-offset:4px}
   canvas{display:block;max-width:100%;height:auto;background:conic-gradient(var(--checker-b) 25%, var(--checker-a) 0 50%, var(--checker-b) 0 75%, var(--checker-a) 0);background-size:20px 20px;border:1px solid var(--line);border-radius:4px;image-rendering:pixelated}
-  #sceneCanvas{touch-action:none}
+  #sceneCanvas{touch-action:none;max-width:none}
   .tileset-canvas{touch-action:none;cursor:grab}
   .tileset-canvas:active{cursor:grabbing}
   .drag-ghost{position:fixed;z-index:60;pointer-events:none;border:2px solid var(--accent);border-radius:3px;box-shadow:0 6px 18px rgba(0,0,0,.3);image-rendering:pixelated;opacity:.92}
