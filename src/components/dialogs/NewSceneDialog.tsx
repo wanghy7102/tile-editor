@@ -229,7 +229,7 @@ export function NewSceneDialog({
                 min="1"
                 max={MAX_SCENE_COLS}
                 step="1"
-                placeholder={String(SCENE_COLS)}
+                defaultValue={SCENE_COLS}
                 autoFocus={Boolean(template)}
                 inputMode="numeric"
                 onKeyDown={wholeNumberKeyDown}
@@ -247,7 +247,7 @@ export function NewSceneDialog({
                 min="1"
                 max={MAX_SCENE_ROWS}
                 step="1"
-                placeholder={String(SCENE_ROWS)}
+                defaultValue={SCENE_ROWS}
                 inputMode="numeric"
                 onKeyDown={wholeNumberKeyDown}
                 onPaste={wholeNumberPaste}
