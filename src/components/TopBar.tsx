@@ -80,7 +80,7 @@ export function TopBar({
           role="menuitem"
           onClick={onNewSceneClick}
         >
-          New Scene
+          New...
         </button>
         <button
           id="menuImport"
@@ -89,7 +89,7 @@ export function TopBar({
           role="menuitem"
           onClick={onImportClick}
         >
-          Import scene…
+          Import
         </button>
         <button
           id="menuExport"
