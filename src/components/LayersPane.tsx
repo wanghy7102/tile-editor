@@ -16,7 +16,6 @@ interface LayersPaneProps {
   onHideMenus: () => void
   onSceneContextMenu: (x: number, y: number, cell: TilePos | null) => void
   onLayerContextMenu: (x: number, y: number, layerId: number) => void
-  onLayerHelpClick: () => void
   /** The + button was clicked: show the add-layer menu at this spot. */
   onAddLayerClick: (x: number, y: number) => void
   /** An object was clicked: open its properties dialog. */
@@ -39,7 +38,6 @@ export function LayersPane({
   onHideMenus,
   onSceneContextMenu,
   onLayerContextMenu,
-  onLayerHelpClick,
   onAddLayerClick,
   onObjectClick,
   onPickTileset,
@@ -90,18 +88,6 @@ export function LayersPane({
             onClick={() => onRemoveLayerClick(state.activeLayerId)}
           >
             −
-          </button>
-          <button
-            id="layerHelpBtn"
-            className="layer-help-btn layer-help-desktop"
-            type="button"
-            aria-label="Show layer help"
-            title="Help"
-            aria-haspopup="dialog"
-            aria-controls="layerHelpOverlay"
-            onClick={onLayerHelpClick}
-          >
-            ?
           </button>
         </div>
       </div>

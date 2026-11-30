@@ -172,14 +172,10 @@
   .layer-rename-input:focus{outline:2px solid var(--accent);outline-offset:1px}
   .layer-add{appearance:none;font:inherit;font-size:18px;font-weight:700;line-height:1;width:34px;height:34px;margin-bottom:5px;border-radius:8px;border:1px dashed var(--line-strong);background:transparent;color:var(--accent);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
   .layer-add:hover{border-color:var(--accent);background:var(--panel)}
-  .layer-help-btn{appearance:none;font:inherit;font-size:14px;font-weight:700;line-height:1;width:30px;height:30px;margin-left:auto;margin-bottom:5px;border-radius:50%;border:1px solid var(--line-strong);background:var(--panel);color:var(--ink-soft);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;align-self:center}
   .layer-actions{display:flex;gap:6px;align-items:flex-end;margin-left:auto}
-  .layer-actions .layer-help-btn{margin-left:0}
   .layer-remove{border-style:solid;color:var(--danger)}
   .layer-remove:hover:not(:disabled){border-color:var(--danger)}
   .layer-remove:disabled{opacity:.4;cursor:not-allowed}
-  @media (max-width:600px){.layer-help-desktop{display:none}}
-  .layer-help-btn:hover{border-color:var(--accent);color:var(--accent)}
   .help-body{font-size:14px;line-height:1.6;color:var(--ink-soft);margin:0 0 18px}
   .help-body strong{color:var(--ink)}
   .help-body p{margin:0}

@@ -9,7 +9,6 @@ interface TilesetPaneProps {
   formTileW: number
   formTileH: number
   onAddTilesetClick: () => void
-  onTilesetHelpClick: () => void
   onTilesetContextMenu: (x: number, y: number, tilesetId: number) => void
   onCellPointerDown: (tile: SelectedTile, e: React.PointerEvent) => void
 }
@@ -22,7 +21,6 @@ export function TilesetPane({
   formTileW,
   formTileH,
   onAddTilesetClick,
-  onTilesetHelpClick,
   onTilesetContextMenu,
   onCellPointerDown,
 }: TilesetPaneProps) {
@@ -82,18 +80,6 @@ export function TilesetPane({
           onClick={onAddTilesetClick}
         >
           +
-        </button>
-        <button
-          id="tilesetHelpBtn"
-          className="layer-help-btn"
-          type="button"
-          aria-label="Show tileset help"
-          title="Help"
-          aria-haspopup="dialog"
-          aria-controls="tilesetHelpOverlay"
-          onClick={onTilesetHelpClick}
-        >
-          ?
         </button>
       </div>
       <div className="tab-panel" role="tabpanel" aria-label="Active tileset">

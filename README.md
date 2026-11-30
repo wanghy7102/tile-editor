@@ -18,7 +18,6 @@ npm run preview  # serve the production build locally
 - Layers: add with `+`, rename by double-clicking a tab or right-clicking it, remove with confirmation, toggle visibility with the eye icon on each tab
 - Tilesets work like layers: each tileset is a tab named after its uploaded file, `+` adds one, right-click removes it with confirmation
 - Right-click the scene for Clear and Properties
-- `?` buttons in the Layer and Tileset panes open help pop-ups
 - Hamburger menu at the top for global actions
 
 ## Project layout

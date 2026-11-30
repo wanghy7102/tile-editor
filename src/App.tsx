@@ -13,11 +13,7 @@ import { DragGhost } from './components/DragGhost'
 import { AddTilesetDialog } from './components/dialogs/AddTilesetDialog'
 import { PropertiesDialog } from './components/dialogs/PropertiesDialog'
 import { ObjectDialog } from './components/dialogs/ObjectDialog'
-import {
-  HelpDialog,
-  LayerHelpBody,
-  TilesetHelpBody,
-} from './components/dialogs/HelpDialog'
+import { HelpDialog } from './components/dialogs/HelpDialog'
 import { ConfirmDialog } from './components/dialogs/ConfirmDialog'
 import { TilePickerDialog } from './components/dialogs/TilePickerDialog'
 import { ExportDialog } from './components/dialogs/ExportDialog'
@@ -32,8 +28,6 @@ type DialogState =
   | { kind: 'newScene' }
   | { kind: 'properties'; cell: TilePos | null }
   | { kind: 'objectProperties'; layerId: number; objectId: number }
-  | { kind: 'layerHelp' }
-  | { kind: 'tilesetHelp' }
   | { kind: 'removeLayer'; layerId: number }
   | { kind: 'removeTileset'; tilesetId: number }
   | { kind: 'confirmNewScene'; params: NewSceneParams }
@@ -87,12 +81,6 @@ function Editor() {
     ) {
       setDialog(null)
       focusById('sceneCanvas')
-    } else if (dialog?.kind === 'layerHelp') {
-      setDialog(null)
-      focusById('layerHelpBtn')
-    } else if (dialog?.kind === 'tilesetHelp') {
-      setDialog(null)
-      focusById('tilesetHelpBtn')
     } else if (dialog?.kind === 'removeTileset') {
       setDialog(null)
       focusById('addTilesetBtn')
@@ -540,7 +528,6 @@ function Editor() {
             onLayerContextMenu={(x, y, layerId) =>
               setContextMenu({ kind: 'layer', x, y, layerId })
             }
-            onLayerHelpClick={() => setDialog({ kind: 'layerHelp' })}
             onAddLayerClick={(x, y) =>
               setContextMenu({ kind: 'addLayer', x, y })
             }
@@ -561,7 +548,6 @@ function Editor() {
             formTileW={formTileW}
             formTileH={formTileH}
             onAddTilesetClick={() => setDialog({ kind: 'addTileset' })}
-            onTilesetHelpClick={() => setDialog({ kind: 'tilesetHelp' })}
             onTilesetContextMenu={(x, y, tilesetId) =>
               setContextMenu({ kind: 'tileset', x, y, tilesetId })
             }
@@ -662,17 +648,6 @@ function Editor() {
         />
       )}
 
-      {dialog?.kind === 'layerHelp' && (
-        <HelpDialog
-          overlayId="layerHelpOverlay"
-          titleId="layerHelpTitle"
-          title="Layer help"
-          onClose={closeDialog}
-        >
-          <LayerHelpBody />
-        </HelpDialog>
-      )}
-
       {dialog?.kind === 'tilePicker' &&
         (() => {
           const ts = findTileset(state.tilesets, dialog.tilesetId)
@@ -687,17 +662,6 @@ function Editor() {
             />
           ) : null
         })()}
-
-      {dialog?.kind === 'tilesetHelp' && (
-        <HelpDialog
-          overlayId="tilesetHelpOverlay"
-          titleId="tilesetHelpTitle"
-          title="Tileset help"
-          onClose={closeDialog}
-        >
-          <TilesetHelpBody />
-        </HelpDialog>
-      )}
 
       {dialog?.kind === 'removeLayer' && removeLayer && (
         <ConfirmDialog
