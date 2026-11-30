@@ -33,7 +33,7 @@ npm run preview  # serve the production build locally
 
 ## Export
 
-Hamburger menu → Export (Ctrl+E) downloads a ZIP containing:
+Hamburger menu → Export downloads a ZIP containing:
 
 - `scene.json` — the map data (grid, tilesets, layers and their tiles, visibility)
 - `tilesets/` — the original uploaded tileset PNG files

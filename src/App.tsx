@@ -278,7 +278,7 @@ function Editor() {
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [contextMenu, appMenuOpen])
 
-  /* Escape closes dialogs and menus; Ctrl+E opens Export. */
+  /* Escape closes dialogs and menus. */
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -287,21 +287,11 @@ function Editor() {
         setAppMenuOpen(false)
         return
       }
-      if (
-        (e.ctrlKey || e.metaKey) &&
-        (e.key === 'e' || e.key === 'E') &&
-        editingLayerId == null
-      ) {
-        if (dialog == null && hasScene) {
-          e.preventDefault()
-          openExport()
-        }
-      }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dialog, editingLayerId, hasScene])
+  }, [dialog])
 
   /* Menus hide when the window moves under them. */
   useEffect(() => {

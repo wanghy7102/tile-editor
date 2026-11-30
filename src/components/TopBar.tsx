@@ -98,7 +98,7 @@ export function TopBar({
           role="menuitem"
           onClick={onExportClick}
         >
-          Export<span className="menu-shortcut">Ctrl+E</span>
+          Export
         </button>
       </nav>
       <button
