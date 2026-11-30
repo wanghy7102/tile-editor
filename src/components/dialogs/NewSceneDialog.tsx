@@ -1,5 +1,10 @@
 import { useRef, useState } from 'react'
 import {
+  TEMPLATES,
+  TEMPLATE_TILE_SIZE,
+  findTemplate,
+} from '../../model/templates'
+import {
   DEFAULT_TILE_SIZE,
   MAX_SCENE_COLS,
   MAX_SCENE_ROWS,
@@ -19,6 +24,8 @@ export interface NewSceneParams {
   tileH: number
   cols: number
   rows: number
+  /** Id of the starter template chosen, if any (absent = blank). */
+  template?: string
 }
 
 interface NewSceneDialogProps {
@@ -30,9 +37,11 @@ interface NewSceneDialogProps {
   isFirstScene?: boolean
 }
 
-/** "New scene" pop-up: name the scene, set the size of each cell, and
- *  set the layer dimensions. Create starts a fresh, empty scene with
- *  those parameters. An empty name falls back to "Untitled Scene". */
+/** "New scene" pop-up, in two steps. First pick a card — Blank or one of
+ *  the starter templates. Then fill in the form: name and grid size
+ *  (columns and rows); Blank also asks for the cell size, while templates
+ *  come with a fixed 32 × 32 px tile size. Create starts a fresh scene
+ *  with those parameters. An empty name falls back to the card's name. */
 export function NewSceneDialog({
   onCreate,
   onClose,
@@ -44,14 +53,21 @@ export function NewSceneDialog({
   const colsInputRef = useRef<HTMLInputElement>(null)
   const rowsInputRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
+  /** null = still choosing a card; 'blank' or a template id afterwards. */
+  const [choice, setChoice] = useState<string | null>(null)
+  const template = findTemplate(choice ?? undefined)
 
   function handleSubmit(e: React.FormEvent): void {
     e.preventDefault()
     const name = (nameInputRef.current?.value ?? '')
       .trim()
       .replace(/\s+/g, ' ')
-    const tileW = parseWholeNumber(cellWInputRef.current?.value ?? '')
-    const tileH = parseWholeNumber(cellHInputRef.current?.value ?? '')
+    const tileW = template
+      ? TEMPLATE_TILE_SIZE
+      : parseWholeNumber(cellWInputRef.current?.value ?? '')
+    const tileH = template
+      ? TEMPLATE_TILE_SIZE
+      : parseWholeNumber(cellHInputRef.current?.value ?? '')
     if (tileW === null || tileH === null || tileW < 1 || tileH < 1) {
       setError(
         'Cell width and height must be whole numbers of at least 1 px.',
@@ -74,7 +90,14 @@ export function NewSceneDialog({
       return
     }
     setError('')
-    onCreate({ name: name || 'Untitled Scene', tileW, tileH, cols, rows })
+    onCreate({
+      name: name || template?.name || 'Untitled Scene',
+      tileW,
+      tileH,
+      cols,
+      rows,
+      template: template?.id,
+    })
   }
 
   return (
@@ -86,15 +109,65 @@ export function NewSceneDialog({
       }}
     >
       <div
-        className="modal"
+        className={choice === null ? 'modal modal-wide' : 'modal'}
         role="dialog"
         aria-modal="true"
         aria-labelledby="newSceneTitle"
       >
         <h2 id="newSceneTitle">New scene</h2>
+        {choice === null ? (
+          <>
+            <p className="modal-sub">
+              Start from a blank scene or pick a starter template.
+            </p>
+            <div className="template-grid">
+              <button
+                type="button"
+                className="template-card"
+                onClick={() => setChoice('blank')}
+              >
+                <span className="template-preview template-preview-blank">
+                  +
+                </span>
+                <strong>Blank</strong>
+                <span className="template-desc">
+                  Empty scene — you set the cell size and grid.
+                </span>
+              </button>
+              {TEMPLATES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className="template-card"
+                  onClick={() => setChoice(t.id)}
+                >
+                  <span className="template-preview">
+                    <img src={t.tilesetUrl} alt="" draggable={false} />
+                  </span>
+                  <strong>{t.name}</strong>
+                  <span className="template-desc">{t.description}</span>
+                </button>
+              ))}
+            </div>
+            {!isFirstScene && (
+              <div className="modal-actions">
+                <button
+                  id="newSceneCancelBtn"
+                  className="btn btn-secondary"
+                  type="button"
+                  onClick={onClose}
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+        <>
         <p className="modal-sub">
-          Start a fresh, empty scene. Set its name, the size of each cell,
-          and the layer dimensions.
+          {template
+            ? template.name + ' template — set its name and grid size.'
+            : 'Blank scene — set its name, the size of each cell, and the grid size.'}
         </p>
         <form id="newSceneForm" onSubmit={handleSubmit} noValidate>
           <div className="field">
@@ -103,11 +176,12 @@ export function NewSceneDialog({
               id="sceneNameInput"
               ref={nameInputRef}
               type="text"
-              defaultValue="Untitled Scene"
+              defaultValue={template?.name ?? 'Untitled Scene'}
               maxLength={60}
-              autoFocus
+              autoFocus={!template}
             />
           </div>
+          {!template && (
           <div className="field-row">
             <div className="field">
               <label htmlFor="cellWidth">Cell width</label>
@@ -144,6 +218,7 @@ export function NewSceneDialog({
               <div className="unit">pixels per cell</div>
             </div>
           </div>
+          )}
           <div className="field-row">
             <div className="field">
               <label htmlFor="sceneCols">Columns</label>
@@ -154,7 +229,8 @@ export function NewSceneDialog({
                 min="1"
                 max={MAX_SCENE_COLS}
                 step="1"
-                defaultValue={SCENE_COLS}
+                placeholder={String(SCENE_COLS)}
+                autoFocus={Boolean(template)}
                 inputMode="numeric"
                 onKeyDown={wholeNumberKeyDown}
                 onPaste={wholeNumberPaste}
@@ -171,7 +247,7 @@ export function NewSceneDialog({
                 min="1"
                 max={MAX_SCENE_ROWS}
                 step="1"
-                defaultValue={SCENE_ROWS}
+                placeholder={String(SCENE_ROWS)}
                 inputMode="numeric"
                 onKeyDown={wholeNumberKeyDown}
                 onPaste={wholeNumberPaste}
@@ -184,21 +260,24 @@ export function NewSceneDialog({
             {error}
           </p>
           <div className="modal-actions">
-            {!isFirstScene && (
-              <button
-                id="newSceneCancelBtn"
-                className="btn btn-secondary"
-                type="button"
-                onClick={onClose}
-              >
-                Cancel
-              </button>
-            )}
+            <button
+              id="newSceneBackBtn"
+              className="btn btn-secondary"
+              type="button"
+              onClick={() => {
+                setError('')
+                setChoice(null)
+              }}
+            >
+              Back
+            </button>
             <button className="btn" type="submit">
               Create
             </button>
           </div>
         </form>
+        </>
+        )}
       </div>
     </div>
   )

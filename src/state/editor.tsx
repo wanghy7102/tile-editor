@@ -56,6 +56,8 @@ export type EditorAction =
       tileH: number
       cols: number
       rows: number
+      /** Tile layer names to start with, bottom first (default: one layer). */
+      layerNames?: string[]
     }
   | { type: 'IMPORT_SCENE'; state: EditorState }
   | { type: 'RENAME_LAYER'; id: number; name: string }
@@ -241,11 +243,18 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     }
     case 'NEW_SCENE': {
       // A fresh, empty scene: one empty layer, no tilesets, ids reset.
-      const first = createTileLayer(1, 'Layer 1', action.cols, action.rows)
+      const names =
+        action.layerNames && action.layerNames.length > 0
+          ? action.layerNames
+          : ['Layer 1']
+      const newLayers = names.map((name, i) =>
+        createTileLayer(i + 1, name, action.cols, action.rows),
+      )
+      const first = newLayers[0]
       return {
         tilesets: [],
         activeTilesetId: null,
-        layers: [first],
+        layers: newLayers,
         activeLayerId: first.id,
         sceneName: action.name,
         sceneCols: action.cols,
@@ -257,8 +266,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         selected: null,
         selectedObject: null,
         nextTilesetId: 1,
-        nextLayerId: 2,
-        nextLayerNum: 2,
+        nextLayerId: newLayers.length + 1,
+        nextLayerNum: newLayers.length + 1,
         nextObjectId: 1,
       }
     }

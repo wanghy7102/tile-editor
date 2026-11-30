@@ -3,6 +3,8 @@ import { sceneCellAt } from './canvas/drawing'
 import { findTileset, sceneHasContent } from './model/grid'
 import type { SelectedTile, TilePos } from './model/types'
 import { EditorProvider, useEditor, type EditorState } from './state/editor'
+import { fetchTemplateTileset, findTemplate } from './model/templates'
+import { loadTilesetFile } from './state/tilesetLoader'
 import { loadTiledZip } from './import/loadSceneZip'
 import { TopBar } from './components/TopBar'
 import { LayersPane } from './components/LayersPane'
@@ -30,6 +32,7 @@ type DialogState =
   | { kind: 'confirmNewScene'; params: NewSceneParams }
   | { kind: 'confirmImport'; imported: EditorState }
   | { kind: 'importError'; message: string }
+  | { kind: 'templateError'; message: string }
   | { kind: 'export' }
   | null
 
@@ -61,6 +64,7 @@ function Editor() {
   const [hoverScene, setHoverScene] = useState<TilePos | null>(null)
   const sceneCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const importFileRef = useRef<HTMLInputElement>(null)
+  const sceneGenRef = useRef(0)
 
   function hideMenus(): void {
     setContextMenu(null)
@@ -88,7 +92,8 @@ function Editor() {
       dialog?.kind === 'newScene' ||
       dialog?.kind === 'confirmNewScene' ||
       dialog?.kind === 'confirmImport' ||
-      dialog?.kind === 'importError'
+      dialog?.kind === 'importError' ||
+      dialog?.kind === 'templateError'
     ) {
       setDialog(null)
       focusById('menuBtn')
@@ -115,6 +120,7 @@ function Editor() {
   /** Replace the editor with the imported scene, freeing the old
    *  tilesets' image URLs first. */
   function applyImportedScene(imported: EditorState): void {
+    sceneGenRef.current += 1
     state.tilesets.forEach((ts) => {
       if (ts.url) URL.revokeObjectURL(ts.url)
     })
@@ -152,6 +158,10 @@ function Editor() {
   }
 
   function createNewScene(params: NewSceneParams): void {
+    const gen = ++sceneGenRef.current
+    state.tilesets.forEach((ts) => {
+      if (ts.url) URL.revokeObjectURL(ts.url)
+    })
     dispatch({
       type: 'NEW_SCENE',
       name: params.name,
@@ -159,7 +169,33 @@ function Editor() {
       tileH: params.tileH,
       cols: params.cols,
       rows: params.rows,
+      layerNames: findTemplate(params.template)?.layers,
     })
+    const template = findTemplate(params.template)
+    if (template) {
+      // Starter template: load its tileset into the fresh scene.
+      fetchTemplateTileset(template)
+        .then((file) => {
+          if (sceneGenRef.current !== gen) return
+          loadTilesetFile({
+            file,
+            tileW: params.tileW,
+            tileH: params.tileH,
+            lastTileW: params.tileW,
+            lastTileH: params.tileH,
+            nextId: 1,
+            dispatch,
+          })
+        })
+        .catch((err: unknown) => {
+          if (sceneGenRef.current !== gen) return
+          setDialog({
+            kind: 'templateError',
+            message:
+              err instanceof Error ? err.message : 'Could not load the template.',
+          })
+        })
+    }
     setFormTileW(params.tileW)
     setFormTileH(params.tileH)
     setHasScene(true)
@@ -590,6 +626,17 @@ function Editor() {
             Import needs a map ZIP — the file this editor&apos;s Export
             downloads (map.json, a Tiled JSON map, plus its tileset images).
           </p>
+        </HelpDialog>
+      )}
+
+      {dialog?.kind === 'templateError' && (
+        <HelpDialog
+          overlayId="templateErrorOverlay"
+          titleId="templateErrorTitle"
+          title="Couldn't load template"
+          onClose={closeDialog}
+        >
+          <p>{dialog.message}</p>
         </HelpDialog>
       )}
 
