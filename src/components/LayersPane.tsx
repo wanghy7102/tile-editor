@@ -3,6 +3,7 @@ import { useEditor } from '../state/editor'
 import type { TilePos } from '../model/types'
 import { LayerTab } from './LayerTab'
 import { SceneCanvas } from './SceneCanvas'
+import { TilePicker } from './TilePicker'
 
 interface LayersPaneProps {
   editingLayerId: number | null
@@ -20,6 +21,8 @@ interface LayersPaneProps {
   onAddLayerClick: (x: number, y: number) => void
   /** An object was clicked: open its properties dialog. */
   onObjectClick: (layerId: number, objectId: number) => void
+  /** A tileset square in the tile picker was clicked. */
+  onPickTileset: (tilesetId: number) => void
 }
 
 /** The layer pane: one bordered card holding the layer tab strip on
@@ -37,11 +40,13 @@ export function LayersPane({
   onLayerHelpClick,
   onAddLayerClick,
   onObjectClick,
+  onPickTileset,
 }: LayersPaneProps) {
   const { state, dispatch } = useEditor()
 
   return (
     <div className="layers-pane">
+      <TilePicker onPick={onPickTileset} />
       <div className="layer-tab-list" role="tablist" aria-label="Scene layers">
         {state.layers.map((layer) => (
           <LayerTab

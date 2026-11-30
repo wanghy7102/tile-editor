@@ -32,6 +32,8 @@ export interface EditorState {
   lastTileW: number
   lastTileH: number
   selected: SelectedTile | null
+  /** Size in cells of the selected block (a stamp); absent means 1×1. */
+  selectedSpan?: { cols: number; rows: number }
   /** The object whose properties dialog is open (or highlighted). */
   selectedObject: { layerId: number; objectId: number } | null
   nextTilesetId: number
@@ -59,8 +61,19 @@ export type EditorAction =
   | { type: 'RENAME_LAYER'; id: number; name: string }
   | { type: 'TOGGLE_LAYER_VISIBILITY'; id: number }
   | { type: 'REMOVE_LAYER'; id: number }
-  | { type: 'SELECT_TILE'; tile: SelectedTile | null }
-  | { type: 'PLACE_TILE'; col: number; row: number; tile: PlacedTile }
+  | {
+      type: 'SELECT_TILE'
+      tile: SelectedTile | null
+      span?: { cols: number; rows: number }
+    }
+  | {
+      type: 'PLACE_TILE'
+      col: number
+      row: number
+      tile: PlacedTile
+      /** Stamp size; the tile is the block's top-left cell. */
+      span?: { cols: number; rows: number }
+    }
   | {
       type: 'PLACE_OBJECT'
       col: number
@@ -287,18 +300,26 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       return { ...state, layers, activeLayerId, selectedObject }
     }
     case 'SELECT_TILE': {
-      return { ...state, selected: action.tile }
+      return { ...state, selected: action.tile, selectedSpan: action.span }
     }
     case 'PLACE_TILE': {
       const layer = activeLayer(state)
       if (!layer || layer.kind !== 'tile') return state
-      const grid = layer.grid.map((row, r) =>
-        r === action.row
-          ? row.map((cell, c) =>
-              c === action.col ? { ...action.tile } : cell,
-            )
-          : row,
-      )
+      const ts = state.tilesets.find((t) => t.id === action.tile.tilesetId)
+      const spanCols = action.span?.cols ?? 1
+      const spanRows = action.span?.rows ?? 1
+      const grid = layer.grid.map((row) => row.slice())
+      for (let dr = 0; dr < spanRows; dr++) {
+        for (let dc = 0; dc < spanCols; dc++) {
+          const r = action.row + dr
+          const c = action.col + dc
+          const tc = action.tile.col + dc
+          const tr = action.tile.row + dr
+          if (r >= grid.length || c >= (grid[r]?.length ?? 0)) continue
+          if (ts && (tc >= ts.cols || tr >= ts.rows)) continue
+          grid[r][c] = { tilesetId: action.tile.tilesetId, col: tc, row: tr }
+        }
+      }
       return {
         ...state,
         layers: state.layers.map((l) =>

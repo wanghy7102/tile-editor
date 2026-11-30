@@ -139,6 +139,15 @@
      card, the layer tab strip on top, and the active tab merging into the
      scene area directly below it (no separate floating boxes or gap). */
   .layers-pane{width:100%;flex:1;min-height:0;max-width:100%;background:var(--panel);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);overflow:hidden;display:flex;flex-direction:column}
+  .tile-picker{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .tile-picker-square{appearance:none;width:48px;height:48px;padding:3px;border:1px solid var(--line-strong);border-radius:8px;background:var(--stage);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  .tile-picker-square canvas{width:40px;height:40px;border:0;border-radius:3px;background:transparent;image-rendering:pixelated}
+  .tile-picker-square:hover{border-color:var(--accent)}
+  .tile-picker-square[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  .tile-picker-empty{font-size:12.5px;color:var(--ink-soft)}
+  .tile-picker-modal{max-width:min(92vw,900px);max-height:92vh;display:flex;flex-direction:column}
+  .tile-picker-scroll{overflow:auto;min-height:0;border:1px solid var(--line);border-radius:8px;background:var(--stage);margin-bottom:12px}
+  .tile-picker-scroll canvas{width:auto;max-width:none;border:0;border-radius:0;touch-action:none;cursor:crosshair}
   .layer-tab-list{display:flex;gap:4px;align-items:flex-end;flex-wrap:wrap;padding:8px 10px 0;background:var(--stage);border-bottom:1px solid var(--line)}
   .scene-pane-body{flex:1;min-height:0;padding:12px;background:var(--panel);display:flex;justify-content:flex-start;align-items:flex-start;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
   .scene-pane-body::-webkit-scrollbar{width:10px;height:10px}

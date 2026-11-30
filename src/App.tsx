@@ -19,6 +19,7 @@ import {
   TilesetHelpBody,
 } from './components/dialogs/HelpDialog'
 import { ConfirmDialog } from './components/dialogs/ConfirmDialog'
+import { TilePickerDialog } from './components/dialogs/TilePickerDialog'
 import { ExportDialog } from './components/dialogs/ExportDialog'
 import {
   NewSceneDialog,
@@ -27,6 +28,7 @@ import {
 
 type DialogState =
   | { kind: 'addTileset' }
+  | { kind: 'tilePicker'; tilesetId: number }
   | { kind: 'newScene' }
   | { kind: 'properties'; cell: TilePos | null }
   | { kind: 'objectProperties'; layerId: number; objectId: number }
@@ -75,7 +77,10 @@ function Editor() {
 
   /** Close the open dialog, returning focus where the original put it. */
   function closeDialog(): void {
-    if (
+    if (dialog?.kind === 'tilePicker') {
+      setDialog(null)
+      focusById('sceneCanvas')
+    } else if (
       dialog?.kind === 'properties' ||
       dialog?.kind === 'objectProperties' ||
       dialog?.kind === 'removeLayer'
@@ -542,6 +547,9 @@ function Editor() {
             onObjectClick={(layerId, objectId) =>
               setDialog({ kind: 'objectProperties', layerId, objectId })
             }
+            onPickTileset={(tilesetId) =>
+              setDialog({ kind: 'tilePicker', tilesetId })
+            }
           />
         </section>
 
@@ -661,6 +669,21 @@ function Editor() {
           <LayerHelpBody />
         </HelpDialog>
       )}
+
+      {dialog?.kind === 'tilePicker' &&
+        (() => {
+          const ts = findTileset(state.tilesets, dialog.tilesetId)
+          return ts ? (
+            <TilePickerDialog
+              tileset={ts}
+              onSelect={(tile, span) => {
+                dispatch({ type: 'SELECT_TILE', tile, span })
+                closeDialog()
+              }}
+              onClose={closeDialog}
+            />
+          ) : null
+        })()}
 
       {dialog?.kind === 'tilesetHelp' && (
         <HelpDialog

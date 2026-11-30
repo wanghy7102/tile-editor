@@ -90,6 +90,7 @@ export function SceneCanvas({
       col: cell.col,
       row: cell.row,
       tile: state.selected,
+      span: state.selectedSpan,
     })
   }
 
