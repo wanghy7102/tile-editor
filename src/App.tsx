@@ -491,6 +491,7 @@ function Editor() {
             type="button"
             role="tab"
             id="railLayers"
+            title="Layers"
             className="rail-tab"
             aria-selected={railTab === 'layers'}
             onClick={() => setRailTab('layers')}
@@ -506,6 +507,7 @@ function Editor() {
             type="button"
             role="tab"
             id="railTilesets"
+            title="Tilesets"
             className="rail-tab"
             aria-selected={railTab === 'tilesets'}
             onClick={() => setRailTab('tilesets')}
