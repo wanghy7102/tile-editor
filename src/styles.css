@@ -13,7 +13,7 @@
     --danger:#b3261e;
   }
   @media (prefers-color-scheme: dark){
-    :root{
+    :root:not([data-theme="light"]){
       --bg:#17181a;
       --panel:#222327;
       --ink:#ece9e1;
@@ -28,6 +28,20 @@
       --danger:#f2b8b5;
     }
   }
+  :root[data-theme="dark"]{
+      --bg:#17181a;
+      --panel:#222327;
+      --ink:#ece9e1;
+      --ink-soft:#a09c90;
+      --line:#35373d;
+      --line-strong:#4a4d55;
+      --accent:#e0a458;
+      --accent-hover:#eab676;
+      --stage:#101114;
+      --checker-a:#2b2d32;
+      --checker-b:#222428;
+      --danger:#f2b8b5;
+    }
   *{box-sizing:border-box}
   html,body{height:100%}
   body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
@@ -36,7 +50,7 @@
      the left; its menu is where Export (and future global functions) live,
      so the scene keeps the rest of the screen. */
   .topbar{position:relative;z-index:40;display:flex;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line-strong);flex-shrink:0}
-  .menu-btn{appearance:none;width:40px;height:40px;border-radius:8px;border:1px solid var(--line-strong);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:auto}
+  .menu-btn{appearance:none;width:40px;height:40px;border-radius:8px;border:1px solid var(--line-strong);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
   .menu-btn:hover{background:var(--stage)}
   .menu-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   .menu-btn svg{display:block}
@@ -45,7 +59,8 @@
   .scene-name:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   .scene-name-input{font:inherit;font-size:15px;font-weight:700;line-height:1.2;color:var(--ink);background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:7px 9px;width:280px;max-width:60vw;min-height:40px}
   .scene-name-input:focus{outline:2px solid var(--accent);outline-offset:1px}
-  .app-menu{position:absolute;top:calc(100% + 6px);right:12px;z-index:85;min-width:220px;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:6px;display:flex;flex-direction:column;gap:2px}
+  .theme-btn{margin-left:auto}
+  .app-menu{position:absolute;top:calc(100% + 6px);left:12px;z-index:85;min-width:220px;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:6px;display:flex;flex-direction:column;gap:2px}
   .app-menu[hidden]{display:none}
   .app-menu-item{appearance:none;font:inherit;font-size:14px;text-align:left;line-height:1.3;padding:9px 10px;border:0;border-radius:7px;background:transparent;color:var(--ink);cursor:pointer;width:100%;display:flex;align-items:baseline;gap:10px}
   .app-menu-item:hover:not(:disabled),.app-menu-item:focus-visible{background:var(--stage);outline:none}

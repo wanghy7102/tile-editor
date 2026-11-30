@@ -1,5 +1,14 @@
-import { useRef, useState } from 'react'
-import { useEditor } from '../state/editor'
+import { useEffect, useState } from 'react'
+
+type Theme = 'light' | 'dark'
+
+function initialTheme(): Theme {
+  const saved = localStorage.getItem('theme')
+  if (saved === 'light' || saved === 'dark') return saved
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light'
+}
 
 interface TopBarProps {
   menuOpen: boolean
@@ -9,66 +18,8 @@ interface TopBarProps {
   onExportClick: () => void
 }
 
-/** Inline rename editor for the scene name. Same pattern as the layer
- *  rename input: commits on Enter or blur, cancels on Escape, and an
- *  empty name keeps the old one. */
-function SceneRenameInput({
-  name,
-  onDone,
-}: {
-  name: string
-  onDone: (newName: string | null) => void
-}) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const doneRef = useRef(false)
-
-  function commit(): void {
-    if (doneRef.current) return
-    doneRef.current = true
-    const newName = (inputRef.current?.value ?? '')
-      .trim()
-      .replace(/\s+/g, ' ')
-    onDone(newName || null)
-  }
-
-  function cancel(): void {
-    if (doneRef.current) return
-    doneRef.current = true
-    onDone(null)
-  }
-
-  return (
-    <input
-      ref={inputRef}
-      type="text"
-      className="scene-name-input"
-      defaultValue={name}
-      maxLength={60}
-      aria-label="Rename scene"
-      autoFocus
-      onFocus={(e) => e.target.select()}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          commit()
-        } else if (e.key === 'Escape') {
-          e.preventDefault()
-          e.stopPropagation()
-          cancel()
-        }
-        e.stopPropagation()
-      }}
-      onBlur={commit}
-      onClick={(e) => e.stopPropagation()}
-      onPointerDown={(e) => e.stopPropagation()}
-      onContextMenu={(e) => e.stopPropagation()}
-    />
-  )
-}
-
-/** Slim top bar — the scene name on the left (click to rename), the
- *  hamburger on the far right; its menu is where Export (and future
- *  global functions) live, so the scene keeps the rest of the screen. */
+/** Slim top bar — the hamburger on the left (its menu is where Export and
+ *  other global functions live) and a light/dark theme toggle on the right. */
 export function TopBar({
   menuOpen,
   onToggleMenu,
@@ -76,34 +27,15 @@ export function TopBar({
   onImportClick,
   onExportClick,
 }: TopBarProps) {
-  const { state, dispatch } = useEditor()
-  const [editingName, setEditingName] = useState(false)
+  const [theme, setTheme] = useState<Theme>(initialTheme)
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('theme', theme)
+  }, [theme])
 
   return (
     <header className="topbar">
-      {editingName ? (
-        <SceneRenameInput
-          name={state.sceneName}
-          onDone={(newName) => {
-            if (newName) {
-              dispatch({ type: 'SET_SCENE_NAME', name: newName })
-            }
-            setEditingName(false)
-            document.getElementById('sceneNameBtn')?.focus()
-          }}
-        />
-      ) : (
-        <button
-          id="sceneNameBtn"
-          className="scene-name"
-          type="button"
-          aria-label={'Scene name ' + state.sceneName + ' — click to rename'}
-          title="Click to rename"
-          onClick={() => setEditingName(true)}
-        >
-          {state.sceneName}
-        </button>
-      )}
       <button
         id="menuBtn"
         className="menu-btn"
@@ -169,6 +101,25 @@ export function TopBar({
           Export<span className="menu-shortcut">Ctrl+E</span>
         </button>
       </nav>
+      <button
+        id="themeBtn"
+        className="menu-btn theme-btn"
+        type="button"
+        aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+        title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+        onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+      >
+        {theme === 'dark' ? (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </svg>
+        ) : (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true" focusable="false">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+          </svg>
+        )}
+      </button>
     </header>
   )
 }
