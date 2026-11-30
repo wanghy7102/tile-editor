@@ -179,10 +179,18 @@ export function LayerTab({
         (layer.kind === 'object' ? ' (object layer)' : '') +
         (isActive ? ' (active layer)' : '') +
         (isVisible ? '' : ' (hidden)') +
-        ' — double-click to rename, right-click for options'
+        ' — double-click or tap again to rename, right-click for options'
       }
-      title="Double-click to rename · Right-click for options"
-      onClick={onActivate}
+      title="Double-click (or tap again) to rename · Right-click for options"
+      onClick={() => {
+        // On touch screens there is no double-click or right-click, so
+        // tapping the already-active tab renames it.
+        if (isActive && window.matchMedia('(pointer: coarse)').matches) {
+          onRenameStart()
+        } else {
+          onActivate()
+        }
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()

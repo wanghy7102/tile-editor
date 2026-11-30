@@ -23,6 +23,8 @@ interface LayersPaneProps {
   onObjectClick: (layerId: number, objectId: number) => void
   /** A tileset square in the tile picker was clicked. */
   onPickTileset: (tilesetId: number) => void
+  /** The − button was clicked: confirm removing this layer. */
+  onRemoveLayerClick: (layerId: number) => void
 }
 
 /** The layer pane: one bordered card holding the layer tab strip on
@@ -41,6 +43,7 @@ export function LayersPane({
   onAddLayerClick,
   onObjectClick,
   onPickTileset,
+  onRemoveLayerClick,
 }: LayersPaneProps) {
   const { state, dispatch } = useEditor()
 
@@ -62,32 +65,45 @@ export function LayersPane({
             onContextMenu={(x, y) => onLayerContextMenu(x, y, layer.id)}
           />
         ))}
-        <button
-          id="addLayerBtn"
-          className="layer-add"
-          type="button"
-          aria-label="Add layer"
-          title="Add layer"
-          aria-haspopup="menu"
-          onClick={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect()
-            onAddLayerClick(rect.left, rect.bottom + 4)
-          }}
-        >
-          +
-        </button>
-        <button
-          id="layerHelpBtn"
-          className="layer-help-btn"
-          type="button"
-          aria-label="Show layer help"
-          title="Help"
-          aria-haspopup="dialog"
-          aria-controls="layerHelpOverlay"
-          onClick={onLayerHelpClick}
-        >
-          ?
-        </button>
+        <div className="layer-actions">
+          <button
+            id="addLayerBtn"
+            className="layer-add"
+            type="button"
+            aria-label="Add layer"
+            title="Add layer"
+            aria-haspopup="menu"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect()
+              onAddLayerClick(rect.left, rect.bottom + 4)
+            }}
+          >
+            +
+          </button>
+          <button
+            id="removeLayerBtn"
+            className="layer-add layer-remove"
+            type="button"
+            aria-label="Remove active layer"
+            title="Remove active layer"
+            disabled={state.layers.length <= 1}
+            onClick={() => onRemoveLayerClick(state.activeLayerId)}
+          >
+            −
+          </button>
+          <button
+            id="layerHelpBtn"
+            className="layer-help-btn layer-help-desktop"
+            type="button"
+            aria-label="Show layer help"
+            title="Help"
+            aria-haspopup="dialog"
+            aria-controls="layerHelpOverlay"
+            onClick={onLayerHelpClick}
+          >
+            ?
+          </button>
+        </div>
       </div>
       <div className="scene-pane-body">
         <div

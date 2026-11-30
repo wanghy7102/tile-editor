@@ -547,6 +547,9 @@ function Editor() {
             onObjectClick={(layerId, objectId) =>
               setDialog({ kind: 'objectProperties', layerId, objectId })
             }
+            onRemoveLayerClick={(layerId) =>
+              setDialog({ kind: 'removeLayer', layerId })
+            }
             onPickTileset={(tilesetId) =>
               setDialog({ kind: 'tilePicker', tilesetId })
             }
