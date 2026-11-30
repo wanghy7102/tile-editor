@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useEditor } from '../state/editor'
 import { loadTilesetFile } from '../state/tilesetLoader'
 import type { SelectedTile } from '../model/types'
@@ -8,7 +8,6 @@ interface TilesetPaneProps {
   /** Tile size from the Add Tileset dialog (also used for file drops). */
   formTileW: number
   formTileH: number
-  onAddTilesetClick: () => void
   onTilesetContextMenu: (x: number, y: number, tilesetId: number) => void
   onCellPointerDown: (tile: SelectedTile, e: React.PointerEvent) => void
 }
@@ -20,12 +19,12 @@ interface TilesetPaneProps {
 export function TilesetPane({
   formTileW,
   formTileH,
-  onAddTilesetClick,
   onTilesetContextMenu,
   onCellPointerDown,
 }: TilesetPaneProps) {
   const { state, dispatch } = useEditor()
   const [dragging, setDragging] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const activeTileset =
     state.tilesets.find((ts) => ts.id === state.activeTilesetId) ?? null
@@ -71,13 +70,25 @@ export function TilesetPane({
             <span className="layer-tab-name">{ts.name}</span>
           </button>
         ))}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp"
+          style={{ display: 'none' }}
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(e) => {
+            dropFile(e.target.files?.[0])
+            e.target.value = ''
+          }}
+        />
         <button
           id="addTilesetBtn"
           className="layer-add"
           type="button"
           aria-label="Add tileset"
           title="Add tileset"
-          onClick={onAddTilesetClick}
+          onClick={() => fileInputRef.current?.click()}
         >
           +
         </button>

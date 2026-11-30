@@ -3,14 +3,12 @@ import { sceneCellAt } from './canvas/drawing'
 import { findTileset, sceneHasContent } from './model/grid'
 import type { SelectedTile, TilePos } from './model/types'
 import { EditorProvider, useEditor, type EditorState } from './state/editor'
-import { loadTilesetFile } from './state/tilesetLoader'
 import { loadTiledZip } from './import/loadSceneZip'
 import { TopBar } from './components/TopBar'
 import { LayersPane } from './components/LayersPane'
 import { TilesetPane } from './components/TilesetPane'
 import { ContextMenu, type ContextMenuItem } from './components/ContextMenu'
 import { DragGhost } from './components/DragGhost'
-import { AddTilesetDialog } from './components/dialogs/AddTilesetDialog'
 import { PropertiesDialog } from './components/dialogs/PropertiesDialog'
 import { ObjectDialog } from './components/dialogs/ObjectDialog'
 import { HelpDialog } from './components/dialogs/HelpDialog'
@@ -23,7 +21,6 @@ import {
 } from './components/dialogs/NewSceneDialog'
 
 type DialogState =
-  | { kind: 'addTileset' }
   | { kind: 'tilePicker'; tilesetId: number }
   | { kind: 'newScene' }
   | { kind: 'properties'; cell: TilePos | null }
@@ -87,9 +84,6 @@ function Editor() {
     } else if (dialog?.kind === 'export') {
       setDialog(null)
       focusById('menuBtn')
-    } else if (dialog?.kind === 'addTileset') {
-      setDialog(null)
-      focusById('addTilesetBtn')
     } else if (
       dialog?.kind === 'newScene' ||
       dialog?.kind === 'confirmNewScene' ||
@@ -323,18 +317,6 @@ function Editor() {
     }
   }, [])
 
-  function handleAddTileset(file: File, tileW: number, tileH: number): void {
-    loadTilesetFile({
-      file,
-      tileW,
-      tileH,
-      lastTileW: state.lastTileW,
-      lastTileH: state.lastTileH,
-      nextId: state.nextTilesetId,
-      dispatch,
-    })
-  }
-
   function handleTilesetCellPointerDown(
     tile: SelectedTile,
     e: React.PointerEvent,
@@ -547,7 +529,6 @@ function Editor() {
           <TilesetPane
             formTileW={formTileW}
             formTileH={formTileH}
-            onAddTilesetClick={() => setDialog({ kind: 'addTileset' })}
             onTilesetContextMenu={(x, y, tilesetId) =>
               setContextMenu({ kind: 'tileset', x, y, tilesetId })
             }
@@ -620,19 +601,6 @@ function Editor() {
             downloads (map.json, a Tiled JSON map, plus its tileset images).
           </p>
         </HelpDialog>
-      )}
-
-      {dialog?.kind === 'addTileset' && (
-        <AddTilesetDialog
-          tileW={formTileW}
-          tileH={formTileH}
-          onTileSizeChange={(w, h) => {
-            setFormTileW(w)
-            setFormTileH(h)
-          }}
-          onAdd={handleAddTileset}
-          onClose={closeDialog}
-        />
       )}
 
       {dialog?.kind === 'properties' && (

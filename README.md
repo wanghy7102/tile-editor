@@ -13,7 +13,7 @@ npm run preview  # serve the production build locally
 
 ## What it does
 
-- Upload tileset PNGs, set the tile width and height for each
+- Upload tileset PNGs with the + in the Tilesets tab (tile size follows the scene tile size)
 - Paint tiles onto a 20×15 scene (32×32 px tiles by default) by clicking or dragging from a tileset, or drag a tileset cell directly onto the scene
 - Layers: add with `+`, rename by double-clicking a tab or right-clicking it, remove with confirmation, toggle visibility with the eye icon on each tab
 - Tilesets work like layers: each tileset is a tab named after its uploaded file, `+` adds one, right-click removes it with confirmation
