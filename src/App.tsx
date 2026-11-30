@@ -56,6 +56,7 @@ function Editor() {
   const [appMenuOpen, setAppMenuOpen] = useState(false)
   const [dialog, setDialog] = useState<DialogState>(null)
   const [hasScene, setHasScene] = useState(false)
+  const [railTab, setRailTab] = useState<'layers' | 'tilesets'>('layers')
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(null)
   const [editingLayerId, setEditingLayerId] = useState<number | null>(null)
   const [formTileW, setFormTileW] = useState(32)
@@ -485,7 +486,40 @@ function Editor() {
         onChange={onImportFilePicked}
       />
       <main className="workspace">
-        <section className="scene-panel" aria-label="Scene">
+        <nav className="tab-rail" role="tablist" aria-orientation="vertical" aria-label="Panes">
+          <button
+            type="button"
+            role="tab"
+            id="railLayers"
+            className="rail-tab"
+            aria-selected={railTab === 'layers'}
+            onClick={() => setRailTab('layers')}
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 3 3 8l9 5 9-5z" />
+              <path d="m3 12 9 5 9-5" />
+              <path d="m3 16 9 5 9-5" />
+            </svg>
+            <span>Layers</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="railTilesets"
+            className="rail-tab"
+            aria-selected={railTab === 'tilesets'}
+            onClick={() => setRailTab('tilesets')}
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="8" height="8" />
+              <rect x="13" y="3" width="8" height="8" />
+              <rect x="3" y="13" width="8" height="8" />
+              <rect x="13" y="13" width="8" height="8" />
+            </svg>
+            <span>Tilesets</span>
+          </button>
+        </nav>
+        <section className="scene-panel" aria-label="Layers" hidden={railTab !== 'layers'}>
           <LayersPane
             editingLayerId={editingLayerId}
             onEditingLayerChange={setEditingLayerId}
@@ -509,7 +543,7 @@ function Editor() {
           />
         </section>
 
-        <aside className="side-panel" aria-label="Tilesets">
+        <aside className="side-panel" aria-label="Tilesets" hidden={railTab !== 'tilesets'}>
           <TilesetPane
             formTileW={formTileW}
             formTileH={formTileH}
